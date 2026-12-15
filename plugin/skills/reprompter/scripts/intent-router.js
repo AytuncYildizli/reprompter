@@ -38,8 +38,11 @@ function hasPhrase(text, phrase) {
   return new RegExp("(^|[^a-z0-9])" + escapeRegExp(phrase) + "(?=$|[^a-z0-9])").test(text);
 }
 
-function routeIntent(input) {
+function routeIntent(input, options = {}) {
   const text = normalize(input);
+  if (text && options.forceSingle === true) {
+    return { mode: "single", profile: "single", hits: [], reason: "forced-single-mode" };
+  }
   if (!text) {
     return { mode: "single", profile: "single", hits: [], reason: "empty-input" };
   }

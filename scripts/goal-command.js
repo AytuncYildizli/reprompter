@@ -235,7 +235,7 @@ ${criteriaXml}
 }
 
 function buildCompressedSummary(taskLabel, input, route, risk) {
-  const base = `Execute a bounded ${taskLabel} from the rough request by first inspecting current repo/runtime truth, expanding the intent into scoped artifacts, preserving safety boundaries, using the appropriate ${route.mode === "multi-agent" ? "multi-agent" : "single-agent"} workflow, recording evidence and blockers, running verification, and reporting only evidence-backed completion`;
+  const base = `Execute a bounded ${taskLabel} from the rough request by first inspecting current repo/runtime truth, expanding the intent into scoped artifacts, preserving safety boundaries, using the appropriate single-agent workflow, recording evidence and blockers, running verification, and reporting only evidence-backed completion`;
   const raw = compact(input, 240);
   const riskClause = risk.level === "high"
     ? `; high-risk terms detected (${risk.forbiddenHits.join(", ")}), so require explicit approval before those surfaces`

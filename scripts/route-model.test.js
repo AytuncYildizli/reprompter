@@ -100,3 +100,9 @@ test("interview offers catalog defaults when nothing is detected", () => {
   assert.equal(q.options.length, catalog.length);
   assert.equal(q.options[0].id, "anthropic/claude-sonnet-5-5");
 });
+
+test("route falls back to catalog defaults when no model is available", () => {
+  const pick = route("fix a bug", []);
+  assert.ok(pick.model);
+  assert.deepEqual(route("fix a bug", []), route("fix a bug"));
+});

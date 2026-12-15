@@ -46,3 +46,8 @@ test("keeps /goal preflight prompts in single mode", () => {
 test("empty input is single mode", () => {
   assert.equal(routeIntent("").reason, "empty-input");
 });
+
+test("forceSingle keeps a One-Shot phrase in single mode", () => {
+  assert.equal(routeIntent("one-shot this checkout fix", { forceSingle: true }).mode, "single");
+  assert.equal(routeIntent("one-shot this checkout fix").mode, "oneshot");
+});

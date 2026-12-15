@@ -10,7 +10,7 @@
 
 [![Version](https://img.shields.io/badge/version-14.0.0-0969da)](https://github.com/aytuncyildizli/reprompter/releases)
 [![License](https://img.shields.io/github/license/aytuncyildizli/reprompter?color=2da44e)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-74%20passing-2da44e)](#testing)
+[![Tests](https://img.shields.io/badge/tests-76%20passing-2da44e)](#testing)
 [![Stars](https://img.shields.io/github/stars/aytuncyildizli/reprompter?style=flat&color=f0883e)](https://github.com/aytuncyildizli/reprompter/stargazers)
 
 > **v14.0.0:** Repromptverse teams, the Workflow `.workflow.js` mode, Reverse extraction, headless-relay delivery, and the flywheel/telemetry machinery are removed; they remain in git history. What stays: Improve (interview → structured prompt → quality score), One-Shot, `/goal` cards, target model profiles, and interview-based model routing.
@@ -374,24 +374,22 @@ The single network call in the entire product is the version self-check (`script
 ## Testing
 
 ```bash
-npm run check    # 74 tests
+npm run check    # 76 tests
 npm run test:goal-command  # individual suite example
 ```
 
 | Suite | Tests |
 |-------|------:|
-| Suite | Tests |
-|-------|------:|
 | no-cot-scaffolding | 3 |
-| intent-router | 4 |
+| intent-router | 5 |
 | capability-policy (model catalog) | 1 |
-| route-model | 12 |
+| route-model | 13 |
 | artifact-evaluator | 4 |
 | goal-command | 11 |
 | version-check | 21 |
 | hermes-package | 9 |
 | plugin-package | 9 |
-| **Total** | **74** |
+| **Total** | **76** |
 ---
 
 ## Compatibility
