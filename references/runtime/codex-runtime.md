@@ -273,30 +273,6 @@ One agent stalled. Inspect `/tmp/rpt-${TASKNAME}-*.stdout` for the stuck session
 - No cross-agent messaging mid-run → if agents need to talk, use Option B (TeamCreate in Claude Code) instead.
 - No built-in retry → Phase 4 drives retries with fresh `codex exec` calls or subagent respawns.
 
-Historical note: this reference used to say Codex had no `PreToolUse` / `PostToolUse` equivalent as of 0.121.0. That is stale in the current hooks era: Codex CLI now exposes stable hooks including `UserPromptSubmit`, `PreToolUse`, and `PostToolUse` (verified against the 0.14x series and the Codex hooks documentation). For the Ambient Prompt Gate, use `UserPromptSubmit` with JSON context injection:
-
-```json
-{
-  "hooks": {
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "env REPROMPTER_AMBIENT=1 node /path/to/skills/reprompter/scripts/prompt-gate.js --format=codex",
-            "timeout": 4
-          }
-        ]
-      }
-    ]
-  }
-}
-```
-
-The gate emits `{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"..."}}` and never emits a blocking decision.
-
----
-
 ## Sources
 
 All accessed 2026-04-18:

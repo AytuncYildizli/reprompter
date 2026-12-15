@@ -1,6 +1,6 @@
 {
   "name": "reprompter",
-  "version": "13.4.0",
+  "version": "13.5.0",
   "private": true,
   "description": "Prompt engineering skill for Claude Code, OpenClaw, Codex, Grok CLI, and Hermes Agent",
   "scripts": {
@@ -12,6 +12,7 @@
     "check:plugin-package": "bash scripts/check-plugin-package.sh",
     "check:hermes-guard": "bash scripts/check-hermes-guard.sh",
     "test:intent-router": "node --test scripts/intent-router.test.js",
+    "test:route-model": "node --test scripts/route-model.test.js",
     "test:capability-policy": "node --test scripts/capability-policy.test.js",
     "test:context-builder": "node --test scripts/context-builder.test.js",
     "test:artifact-evaluator": "node --test scripts/artifact-evaluator.test.js",
@@ -20,8 +21,6 @@
     "test:goal-command": "node --test scripts/goal-command.test.js",
     "test:workflow-command": "node --test scripts/workflow-command.test.js",
     "test:version-check": "node --test scripts/version-check.test.js",
-    "test:prompt-gate": "node --test scripts/prompt-gate.test.js",
-    "test:stop-gate": "node --test scripts/stop-gate.test.js",
     "test:run-supervisor": "node --test scripts/run-supervisor.test.js",
     "test:hermes-package": "node --test scripts/hermes-package.test.js",
     "test:plugin-package": "node --test scripts/plugin-package.test.js",
@@ -47,7 +46,7 @@
     "flywheel:ingest": "node scripts/outcome-collector.js --ingest-dir",
     "flywheel:export": "node scripts/flywheel-sync.js --export",
     "flywheel:import": "node scripts/flywheel-sync.js --import",
-    "check": "npm run validate:templates && npm run validate:emitted-bodies && npm run test:no-cot-scaffolding && npm run validate:tool-refs && npm run test:intent-router && npm run test:capability-policy && npm run test:context-builder && npm run test:artifact-evaluator && npm run test:pattern-selector && npm run test:runtime-adapter && npm run test:goal-command && npm run test:workflow-command && npm run test:version-check && npm run test:prompt-gate && npm run test:stop-gate && npm run test:run-supervisor && npm run test:hermes-package && npm run test:plugin-package && npm run check:hermes-package && npm run check:plugin-package && npm run check:grokbot-split && npm run test:repromptverse-runtime && npm run test:telemetry-schema && npm run test:telemetry-store && npm run test:observability-report && npm run test:observability-contract && npm run test:recipe-fingerprint && npm run test:outcome-collector && npm run test:strategy-learner && npm run test:reverse-engineer && npm run test:flywheel-e2e && npm run test:flywheel-sync && npm run benchmark:swarms && npm run benchmark:provider && npm run benchmark:realworld && npm run benchmark:flywheel",
+    "check": "npm run validate:templates && npm run validate:emitted-bodies && npm run test:no-cot-scaffolding && npm run validate:tool-refs && npm run test:intent-router && npm run test:capability-policy && npm run test:route-model && npm run test:context-builder && npm run test:artifact-evaluator && npm run test:pattern-selector && npm run test:runtime-adapter && npm run test:goal-command && npm run test:workflow-command && npm run test:version-check && npm run test:run-supervisor && npm run test:hermes-package && npm run test:plugin-package && npm run check:hermes-package && npm run check:plugin-package && npm run check:grokbot-split && npm run test:repromptverse-runtime && npm run test:telemetry-schema && npm run test:telemetry-store && npm run test:observability-report && npm run test:observability-contract && npm run test:recipe-fingerprint && npm run test:outcome-collector && npm run test:strategy-learner && npm run test:reverse-engineer && npm run test:flywheel-e2e && npm run test:flywheel-sync && npm run benchmark:swarms && npm run benchmark:provider && npm run benchmark:realworld && npm run benchmark:flywheel",
     "validate:emitted-bodies": "node scripts/validate-emitted-bodies.js",
     "test:no-cot-scaffolding": "node --test scripts/no-cot-scaffolding.test.js",
     "check:grokbot-split": "bash grokbot-plugin/verify-split.sh"

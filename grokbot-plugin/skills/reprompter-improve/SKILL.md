@@ -255,6 +255,10 @@ only when that skill is installed; otherwise stay completely silent about it.
 
 When the user names the model or family that will run the prompt (Anthropic, OpenAI, Google, xAI, Qwen, DeepSeek, Kimi, GLM, or a local model), read `references/runtime/model-profiles.md` and shape the emitted prompt for that family. Effort and thinking settings are API parameters: suggest them to the user outside the copyable prompt, never inside it. With no named target, emit the normal template unchanged.
 
+### Model routing (which model, what effort)
+
+When the user has more than one model available and has not named a target, recommend one. The user's models are declared once in `reprompter.models.json` in the project root (`{"models": ["openai/gpt-6-luna", {"id": "qwen4", "local": true}]}`, or a plain list); with no file, the built-in catalog of current models is used. Where the repo's `scripts/` helpers are installed, run `node scripts/route-model.js "<task>"`; otherwise apply the same table by hand: it returns the model, the effort/thinking setting, and a one-line reason by task type (agentic coding, long-context, quick edit, reasoning-heavy, cheap/bulk, which prefers a local model). Show the recommendation in one line above the output, shape the prompt with that model's profile from `references/runtime/model-profiles.md`, and keep the effort setting outside the copyable prompt. A model the user names always wins over routing.
+
 ### Emphasis calibration
 
 Generated prompts use plain imperative phrasing. Reserve capitalized emphasis (`MUST`, `NEVER`, `CRITICAL`) for safety-critical or protocol-critical boundaries such as privacy guarantees, destructive-action gates, runtime call contracts, and schema/version invariants. Current Anthropic/OpenAI guidance notes that aggressive emphasis can cause frontier models to over-comply, loop on tools, or overweight a local instruction beyond its intended importance.

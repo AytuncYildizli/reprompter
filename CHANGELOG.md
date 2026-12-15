@@ -1,3 +1,19 @@
+## v13.5.0 (2026-12-15) — Pruned ambient gate, model routing
+
+### Removed
+
+- **Ambient Prompt Gate.** The Claude Code, Codex CLI and Hermes Agent prompt hooks had been off by default since v13.2.0 and the plugin registered no hooks. Removed `scripts/prompt-gate.js`, `scripts/stop-gate.js`, their tests, the SKILL.md section, the README setup, the Codex and Hermes runtime hook snippets, and the CI smoke steps. Telemetry storage stays; the flywheel and Repromptverse runtime still use it.
+
+- **Proven results.** A v6.0/v7.0 score table on models that are no longer current. Removed from SKILL.md with no replacement.
+
+### Added
+
+- **Model routing.** `scripts/route-model.js` recommends which of the user's models runs a prompt and at what effort, with a one-line reason by task type: agentic coding, long-context, quick edit, reasoning-heavy, cheap/bulk (prefers a declared local model), or general. The user declares models once in `reprompter.models.json`; with no file it uses the built-in catalog. Deterministic rules, no network calls, no new dependencies. 10 tests.
+
+### Fixed
+
+- **Hermes Skills Guard.** The GLM-5.4 line in `references/runtime/model-profiles.md` quoted sampling values, and the Guard read it as possible exfiltration (CAUTION). It now points to the GLM docs instead.
+
 ## v13.4.0 (2026-12-15) — Current models and model profiles
 
 ### Changed

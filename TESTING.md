@@ -476,44 +476,13 @@ Verification scenarios for the RePrompter skill. Run these manually to validate 
 **Expected:** Team plan adjusted per user request. Plan Cards re-rendered with updated agent roster.
 **Verify:** Updated Plan Cards table reflects the change. User confirmation gate asked again with new plan.
 
-## Scenario 45: Ambient Prompt Gate + Claude Code Plugin Smoke
+## Scenario 45: Claude Code Plugin Smoke
 
-### 45a: Rough Prompt Nudges
 **Command:**
 ```bash
-printf '%s\n' '{"session_id":"gate-rough","prompt":"make the dashboard better maybe add stuff and fix issues"}' | REPROMPTER_AMBIENT=1 node scripts/prompt-gate.js
+claude --plugin-dir ./plugin headless run "/reprompter:reprompter make the dashboard better"
 ```
-**Expected:** stdout contains `<reprompter-ambient-gate>` with an advisory to offer structuring through the reprompter skill.
-
-### 45b: Atomic Task Stays Silent
-**Command:**
-```bash
-printf '%s\n' '{"session_id":"gate-atomic","prompt":"rename README.md heading from Install to Installation"}' | REPROMPTER_AMBIENT=1 node scripts/prompt-gate.js
-```
-**Expected:** stdout is empty.
-
-### 45c: Ambient Default Off
-**Command:**
-```bash
-printf '%s\n' '{"session_id":"gate-off","prompt":"make the dashboard better maybe add stuff and fix issues"}' | node scripts/prompt-gate.js
-```
-**Expected:** stdout is empty because ambient behavior requires exact `REPROMPTER_AMBIENT=1`.
-
-### 45d: Cooldown Suppresses Repeat Nudges
-**Command:**
-```bash
-export XDG_CACHE_HOME="$(mktemp -d)"
-printf '%s\n' '{"session_id":"gate-cooldown","prompt":"make the dashboard better maybe add stuff and fix issues"}' | REPROMPTER_AMBIENT=1 node scripts/prompt-gate.js
-printf '%s\n' '{"session_id":"gate-cooldown","prompt":"make the dashboard better maybe add stuff and fix issues"}' | REPROMPTER_AMBIENT=1 node scripts/prompt-gate.js
-```
-**Expected:** first command prints `<reprompter-ambient-gate>`; second command is silent while the default cooldown window is active.
-
-### 45e: Plugin Smoke
-**Command:**
-```bash
-REPROMPTER_AMBIENT=1 REPROMPTER_TELEMETRY=1 XDG_CACHE_HOME="$(mktemp -d)" claude --plugin-dir ./plugin headless run "make the dashboard better maybe add stuff and fix issues"
-```
-**Expected:** Claude Code loads the local plugin and `/reprompter:reprompter` remains available. The plugin does not register `UserPromptSubmit` or `Stop` by default; add the documented opt-in hooks before using this command to verify privacy-safe `gate_prompt` telemetry.
+**Expected:** Claude Code loads the local plugin and `/reprompter:reprompter` is available. The plugin registers no hooks.
 
 ---
 

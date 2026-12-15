@@ -14,10 +14,10 @@ compatibility: |
   A post-output delivery step can — offered once as a structured choice (plain-text fallback) over the relay targets headless-relay's preflight marks available (built-in lanes plus user-connected custom/local targets), never auto-executed — hand a finished Single/Reverse prompt to the headless-relay skill; the orchestrator reviews the relayed answer against the prompt's success criteria by default. When the relay skill is not installed, no target is available, or availability cannot be verified, the step is invisible.
 metadata:
   author: AytuncYildizli
-  version: 13.4.0
+  version: 13.5.0
 ---
 
-# RePrompter v13.4.0
+# RePrompter v13.5.0
 
 > **Your prompt sucks. Let's fix that.** Two intents — improve my prompt, or build this whole thing — with `/goal`, Workflow, team execution and cross-model delivery as places the result can go. **v13 (RePrompter v2) restructures six lanes into two intents: a specifiability router picks spec-XML or an autonomous build prompt inside Improve, and Build can run as one prompt or split across a team. Every v12 trigger that asks for RePrompter keeps working; generic build phrases such as "vibe a game" route to Build once RePrompter is selected but no longer select it on their own.**
 
@@ -1606,6 +1606,10 @@ Hard rules:
 
 When the user names the model or family that will run the prompt (Anthropic, OpenAI, Google, xAI, Qwen, DeepSeek, Kimi, GLM, or a local model), read `references/runtime/model-profiles.md` and shape the emitted prompt for that family. Effort and thinking settings are API parameters: suggest them to the user outside the copyable prompt, never inside it. With no named target, emit the normal template unchanged.
 
+### Model routing (which model, what effort)
+
+When the user has more than one model available and has not named a target, recommend one. The user's models are declared once in `reprompter.models.json` in the project root (`{"models": ["openai/gpt-6-luna", {"id": "qwen4", "local": true}]}`, or a plain list); with no file, the built-in catalog of current models is used. Where the repo's `scripts/` helpers are installed, run `node scripts/route-model.js "<task>"`; otherwise apply the same table by hand: it returns the model, the effort/thinking setting, and a one-line reason by task type (agentic coding, long-context, quick edit, reasoning-heavy, cheap/bulk, which prefers a local model). Show the recommendation in one line above the output, shape the prompt with that model's profile from `references/runtime/model-profiles.md`, and keep the effort setting outside the copyable prompt. A model the user names always wins over routing.
+
 ### Emphasis calibration
 
 Generated prompts use plain imperative phrasing. Reserve capitalized emphasis (`MUST`, `NEVER`, `CRITICAL`) for safety-critical or protocol-critical boundaries such as privacy guarantees, destructive-action gates, runtime call contracts, and schema/version invariants. Current Anthropic/OpenAI guidance notes that aggressive emphasis can cause frontier models to over-comply, loop on tools, or overweight a local instruction beyond its intended importance.
@@ -1775,83 +1779,6 @@ Tell the executing model what to do with uncertainty, so it neither invents an a
 
 ---
 
-## Ambient Prompt Gate (Claude Code, Codex CLI, and Hermes Agent)
-
-The Ambient Prompt Gate scores every incoming prompt with the same six RePrompter quality dimensions (clarity, specificity, structure, constraints, verifiability, decomposition). It runs as a Claude Code `UserPromptSubmit` hook, a Codex CLI `UserPromptSubmit` hook, or a Hermes Agent `pre_llm_call` hook. It stays silent for slash commands, acknowledgements, short prompts, non-task prompts, concise direct atomic tasks, prompts that already mention reprompting, and prompts above the configured threshold. For task-shaped prompts below threshold, it injects one line of model-facing context suggesting a one-time offer to structure the request via RePrompter before proceeding.
-
-Local-only, nothing ever leaves the machine. The hook NEVER blocks a prompt. It is fail-soft: malformed stdin, unreadable state, telemetry errors, or any internal failure produce empty stdout and exit 0. It never writes prompt text to telemetry or state; telemetry contains only score, weakest dimensions, whether it nudged, the reason, runtime, and a hashed session correlation id. The same script, heuristics, cooldowns, kill switches, and local-only privacy contract apply on all three runtimes.
-
-When explicitly configured, Claude Code can also run a `Stop` hook that measures whether a nudged session later accepted the nudge. It reads the local transcript only inside the hook process, derives a boolean, and records at most one `gate_outcome` event per session with `metadata.accepted: true|false`. It never prints output, never exits 2, never blocks stopping, and never persists transcript text. Stop-hook acceptance recording remains Claude Code-only for now.
-
-Recommended Claude Code install: install the plugin. The plugin registers the `/reprompter:reprompter` skill namespace, while Ambient Prompt Gate hooks remain off unless configured separately:
-
-```text
-/plugin marketplace add AytuncYildizli/reprompter
-/plugin install reprompter@reprompter
-```
-
-To opt in, keep a checkout or copy-based install at a stable absolute path, add both hooks in `Claude Code settings file`, and set the explicit enable flag. A plugin-only install intentionally has no ambient registration:
-
-```json
-{
-  "env": { "REPROMPTER_AMBIENT": "1" },
-  "hooks": {
-    "UserPromptSubmit": [
-      { "hooks": [ { "type": "command", "command": "node /absolute/path/to/skills/reprompter/scripts/prompt-gate.js" } ] }
-    ],
-    "Stop": [
-      { "hooks": [ { "type": "command", "command": "node /absolute/path/to/skills/reprompter/scripts/stop-gate.js" } ] }
-    ]
-  }
-}
-```
-
-The plugin package itself registers no ambient hooks, so normal turns incur no RePrompter hook process or latency. Existing manual hook entries exit before reading stdin unless `REPROMPTER_AMBIENT=1`. Remove old entries entirely for zero process-spawn overhead; explicit `/reprompter:reprompter` use is independent of them.
-
-For Codex CLI copy-based installs, add a hook definition to `~/.codex/hooks.json`:
-
-```json
-{
-  "hooks": {
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "env REPROMPTER_AMBIENT=1 node /absolute/path/to/skills/reprompter/scripts/prompt-gate.js --format=codex",
-            "timeout": 4
-          }
-        ]
-      }
-    ]
-  }
-}
-```
-
-Review and trust the hook via `/hooks`. Codex keys trust to the SHA-256 of the hook definition, so editing the command requires re-trusting it. Keep an explicit short timeout, but keep it above the gate's own stdin deadline (3s, tunable via `REPROMPTER_HOOK_DEADLINE_MS`): the script fails open by itself at that deadline, and a harness timeout below it kills the process before that path can run. Codex's own default is 600s, far longer than this gate needs. Codex's `[features] hooks = false` disables all hooks; without exact `REPROMPTER_AMBIENT=1`, RePrompter's gate stays off.
-
-For Hermes Agent, the Ambient Prompt Gate requires RePrompter's `scripts/` directory, which Hermes skill installs do not include; repository README setup guidance covers other runtimes.
-
-```yaml
-hooks:
-  pre_llm_call:
-    - command: "env REPROMPTER_AMBIENT=1 node /absolute/path/to/skills/reprompter/scripts/prompt-gate.js --format=hermes"
-      timeout: 4
-```
-
-Hermes `pre_llm_call` cannot block, which matches this gate's never-block design. Hermes asks for first-use interactive approval per `(event, command)` and persists it to `~/.hermes/shell-hooks-allowlist.json`; non-TTY runs need `HERMES_ACCEPT_HOOKS=1` or `hooks_auto_accept: true`, otherwise the hook may stay unregistered. Malformed output and timeouts are ignored by Hermes.
-
-| Env flag | Values | Effect |
-|----------|--------|--------|
-| `REPROMPTER_AMBIENT` | `"1"` / unset | Explicit opt-in. Only exact `"1"` enables ambient hooks; unset or any other value disables them. |
-| `REPROMPTER_AMBIENT_THRESHOLD` | number | Overall score threshold for nudging. Default `5`. |
-| `REPROMPTER_AMBIENT_COOLDOWN_MIN` | number | Per-session cooldown after a nudge. Default `15`. |
-| `REPROMPTER_TELEMETRY` | `"0"` / unset | `"0"` disables privacy-safe `gate_prompt` and `gate_outcome` telemetry events. |
-
-State lives under the user's cache directory (`$XDG_CACHE_HOME/reprompter/ambient-gate.json`, or `~/.cache/reprompter/ambient-gate.json`) and stores only session ids plus last-nudge timestamps. Telemetry, when enabled, is written under that same cache root, never into the user's project cwd; `gate_outcome` events contain only the accepted boolean.
-
----
-
 ## Settings (for Repromptverse mode)
 
 > Note: `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` is an experimental flag that may change in future Claude Code versions. Check [Claude Code docs](https://docs.anthropic.com/en/docs/claude-code) for current status.
@@ -1943,36 +1870,6 @@ max_turns = 20
 | `goals.max_turns` | integer, default `20` | Bounded continuation budget for Hermes `/goal` runs. |
 
 Hermes `/goal` accepts the same `/goal <objective>` command shape used by Codex CLI and Claude Code CLI. For Repromptverse, the native path is Option G: G1 `delegate_task`, G2 shell-level `hermes -z` / `hermes chat -q`, or G3 Kanban when durable orchestration is explicitly requested. See `references/runtime/hermes-agent-runtime.md`.
-
----
-
-## Proven results
-
-### Single prompt (v6.0)
-Rough crypto dashboard prompt: **1.6/10 → 9.0/10** (+462%)
-
-### Repromptverse E2E (v6.1)
-3 Opus agents, sequential pipeline (PromptAnalyzer → PromptEngineer → QualityAuditor):
-
-| Metric | Value |
-|--------|-------|
-| Original score | 2.15/10 |
-| After Repromptverse | **9.15/10** (+326%) |
-| Quality audit | PASS (99.1%) |
-| Weaknesses found → fixed | 24/24 (100%) |
-| Cost | $1.39 |
-| Time | ~8 minutes |
-
-### Repromptverse vs raw Agent Teams (v7.0)
-Same audit task, 4 Opus agents:
-
-| Metric | Raw | Repromptverse | Delta |
-|--------|-----|----------------|-------|
-| CRITICAL findings | 7 | 14 | +100% |
-| Total findings | ~40 | 104 | +160% |
-| Cost savings identified | $377/mo | $490/mo | +30% |
-| Token bloat found | 45K | 113K | +151% |
-| Cross-validated findings | 0 | 5 | — |
 
 ---
 

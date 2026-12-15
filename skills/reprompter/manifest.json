@@ -10,15 +10,15 @@
   },
   "source": {
     "root_skill": "SKILL.md",
-    "root_skill_sha256": "7898ee52eed2a874eeb47f655cc1838b2b401d4fcf25aa9a925c601f5d49bcbf",
+    "root_skill_sha256": "e4d26eb1bf8228524af365775a04ed0a96d8a634850c653fe6132176c6efad0f",
     "sanitizer": "scripts/hermes-sanitizer.json",
-    "sanitizer_sha256": "c8fcfce24ebf6ac3ecf4c8c92d282026698a23977a196e024dd3c4eccc351039"
+    "sanitizer_sha256": "c3362104ad9ee1327c2cb5046d6578aa807355f84bae3df0ccf868689c367651"
   },
   "files": [
     {
       "path": "SKILL.md",
-      "source_sha256": "7898ee52eed2a874eeb47f655cc1838b2b401d4fcf25aa9a925c601f5d49bcbf",
-      "generated_sha256": "b4997d54548e245516dc72ce310f907c7aaf3a753f03ca3bd2c65f3edd890db8"
+      "source_sha256": "e4d26eb1bf8228524af365775a04ed0a96d8a634850c653fe6132176c6efad0f",
+      "generated_sha256": "77edc56eb7842ae3f06c1c81c0bf4939293d31a074645ebd97c4cff0398e2279"
     },
     {
       "path": "references/api-template.md",
@@ -117,8 +117,8 @@
     },
     {
       "path": "references/runtime/codex-runtime.md",
-      "source_sha256": "848a002514351aa529a2ab37b342dd5fd77605af67a677623881a30cab34c4e2",
-      "generated_sha256": "86559bc429a9d33d0fe6ce1c0b99dbc3052fa362927a12bf0669a30ded4456e1"
+      "source_sha256": "7fc53c1f75c3bb538650c76ae830b4ae63c70d256af94bfb3a9d567877bed796",
+      "generated_sha256": "5641c58d0c7bd4b9a7bde09d72d306439de9a5a7a93a2e5bb094ba987d689cb8"
     },
     {
       "path": "references/runtime/context-layers.md",
@@ -137,13 +137,13 @@
     },
     {
       "path": "references/runtime/hermes-agent-runtime.md",
-      "source_sha256": "287b50171ba063e0b46743859bf39692425f5f9cfbe0d595ad18cebf570577fc",
-      "generated_sha256": "092ccde6766468619790551104aaa8940ee116512b6e1db30edf7dd077f9651f"
+      "source_sha256": "e40cb3269546999003fe9a34b1c21fc9635b62f0f96ad4ed4fee66d349f3d6c7",
+      "generated_sha256": "875f3a2afe7de2cc7510caec1ca35506466a71e2566dee0f138f641f3f5f2a60"
     },
     {
       "path": "references/runtime/model-profiles.md",
-      "source_sha256": "9c71c898c86a9d0f7f1e935e24cc53d2c234736d6c02dd1c783a42cf0ff27c8d",
-      "generated_sha256": "9c71c898c86a9d0f7f1e935e24cc53d2c234736d6c02dd1c783a42cf0ff27c8d"
+      "source_sha256": "2b65fa7df1afdba3050ebe150e2f900e7c9513302a1de7ffd041ca48952a92c6",
+      "generated_sha256": "2b65fa7df1afdba3050ebe150e2f900e7c9513302a1de7ffd041ca48952a92c6"
     },
     {
       "path": "references/security-template.md",

@@ -63,23 +63,6 @@ max_turns = 20
 
 ---
 
-## Ambient Prompt Gate via `pre_llm_call`
-
-Hermes Agent's Ambient Prompt Gate integration requires RePrompter's `scripts/` directory, which Hermes skill installs do not include; repository README setup guidance covers other runtimes.
-
-```yaml
-hooks:
-  pre_llm_call:
-    - command: "env REPROMPTER_AMBIENT=1 node /absolute/path/to/skills/reprompter/scripts/prompt-gate.js --format=hermes"
-      timeout: 4
-```
-
-Hermes passes the prompt as `extra.user_message`; the gate returns `{"context":"..."}` only when it nudges and otherwise prints nothing. `pre_llm_call` cannot block, which matches the gate's never-block design. First-use approval is per `(event, command)` and is persisted to `~/.hermes/shell-hooks-allowlist.json`; non-TTY runs need `HERMES_ACCEPT_HOOKS=1` or `hooks_auto_accept: true`.
-
-The full multi-runtime gate setup, shared kill switches, and Claude Code-only Stop acceptance note live in `SKILL.md` under "Ambient Prompt Gate".
-
----
-
 ## When to pick G1, G2, or G3
 
 | Situation | Pick |

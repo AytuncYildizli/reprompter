@@ -1,8 +1,8 @@
-# SPLIT-MAP — root `SKILL.md` (v13.4.0, 2094 lines) → `grokbot-plugin/`
+# SPLIT-MAP — root `SKILL.md` (v13.5.0, 1991 lines) → `grokbot-plugin/`
 
 Each row maps a root `SKILL.md` heading (line number) to where its text now lives. Paths are relative to `grokbot-plugin/skills/`. "Verbatim" means the line range was copied unchanged with `sed -n 'A,Bp'`. The only edits are added pointer lines and plugin-local headers.
 
-Status: every root heading is placed (chunk 1 + chunk 2), synced to v13.4.0. Run `bash grokbot-plugin/verify-split.sh` to check that every non-blank line of root `SKILL.md` appears in some file under `skills/`, that no line root has deleted since `SPLIT-BASE` survives here, and that relative links and backticked `references/` / `../` paths resolve.
+Status: every root heading is placed (chunk 1 + chunk 2), synced to v13.5.0. Run `bash grokbot-plugin/verify-split.sh` to check that every non-blank line of root `SKILL.md` appears in some file under `skills/`, that no line root has deleted since `SPLIT-BASE` survives here, and that relative links and backticked `references/` / `../` paths resolve.
 
 `SPLIT-BASE` holds the git blob id of the root `SKILL.md` this split was last synced against; line numbers below refer to that blob. To sync again: run `verify-split.sh`, put each MISSING root line in the mode skill this map names, update or remove each STALE line, then run `bash grokbot-plugin/sync-copies.sh --apply`, which refreshes every `references/` and `scripts/` copy from its root file except the intentional edits listed in `DIVERGED-COPIES` (add a path there when the split must keep its own version of a root file). Finish with `git hash-object -w SKILL.md > grokbot-plugin/SPLIT-BASE` (`-w` stores the blob, so the stale check can read it before you commit) and rerun `verify-split.sh`. Line placement stays a human step: which mode skill owns new root text is a judgment about the split, and an automated attempt failed six verification rounds. The line numbers below are from the last full remap and drift as root changes.
 
@@ -33,8 +33,8 @@ Status: every root heading is placed (chunk 1 + chunk 2), synced to v13.4.0. Run
 | 1605-1607 | `### Context altitude and budget` | `reprompter-improve/SKILL.md` | Verbatim |
 | 1611-1618 | `## Closed-loop quality (v6.0+)` | `reprompter-improve/SKILL.md` | Verbatim; brief summary in `reprompter/SKILL.md` |
 | 1622-1768 | `## Advanced features` (Reasoning-friendly prompting, Output format control, Context engineering, Capability policy routing, Budgeted layered context, Strict artifact gate, Runtime feature flags, Version self-check, Plugin migration nudge, Telemetry and observability, Prompt Flywheel (+ user guidance, A/B contract), Pattern library, Token budget, Uncertainty handling) | `reprompter/references/advanced-features.md` | Verbatim (shared by all modes) |
-| 1770-1843 | `## Ambient Prompt Gate (Claude Code, Codex CLI, and Hermes Agent)` | `reprompter/references/ambient-prompt-gate.md` | Verbatim |
-| 1941-1967 | `## Proven results` (Single prompt v6.0, Repromptverse E2E v6.1, Repromptverse vs raw Agent Teams v7.0) | `reprompter/references/proven-results-and-tips.md` | Verbatim |
+| 1770-1843 | `## Ambient Prompt Gate (Claude Code, Codex CLI, and Hermes Agent)` | removed in v13.5.0 (Ambient Prompt Gate cut) |
+| 1941-1967 | `## Proven results` (Single prompt v6.0, Repromptverse E2E v6.1, Repromptverse vs raw Agent Teams v7.0) | removed in v13.5.0 (Proven results cut) |
 | 1971-1977 | `## Tips` | `reprompter/references/proven-results-and-tips.md` | Verbatim |
 | 1981-1983 | `## Test scenarios` | `reprompter/references/proven-results-and-tips.md` | Verbatim |
 | 1987-2013 | `## Appendix: Extended XML tags` | `reprompter-improve/references/extended-xml-tags.md` | Verbatim |

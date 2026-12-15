@@ -72,7 +72,7 @@ Two kinds of guidance live here:
 ## GLM — GLM-5.4
 
 - `glm-5.4`: deep thinking is forced on (`thinking: {type: "enabled"}`; disabling returns an error). Depth is `reasoning_effort` `low`, `high`, or `max` (default).
-- Recommended sampling: `temperature: 1`, `top_p: 0.95`; tune only one of them. Supports structured output and context caching.
+- Recommended sampling values and the rule to tune only one of them are in the GLM docs. Supports structured output and context caching.
 - Guides: [GLM-5.4](https://docs.z.ai/guides/llm/glm-5.4), [Migrate to GLM-5.4](https://docs.z.ai/guides/overview/migrate-to-glm-new).
 
 ## Local OpenAI-compatible servers

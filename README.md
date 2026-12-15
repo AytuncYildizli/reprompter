@@ -8,7 +8,7 @@
 
 **Your prompt sucks. Let's fix that.**
 
-[![Version](https://img.shields.io/badge/version-13.4.0-0969da)](https://github.com/aytuncyildizli/reprompter/releases)
+[![Version](https://img.shields.io/badge/version-13.5.0-0969da)](https://github.com/aytuncyildizli/reprompter/releases)
 [![License](https://img.shields.io/github/license/aytuncyildizli/reprompter?color=2da44e)](LICENSE)
 [![Tests](https://img.shields.io/badge/tests-356%20passing-2da44e)](#testing)
 [![Stars](https://img.shields.io/github/stars/aytuncyildizli/reprompter?style=flat&color=f0883e)](https://github.com/aytuncyildizli/reprompter/stargazers)
@@ -161,7 +161,7 @@ Two dogfood runs, same lane:
 
 ### Claude Code
 
-Recommended: install the Claude Code plugin. One install registers the RePrompter skill namespace; future updates use Claude Code's native plugin update flow. Ambient hooks are not registered by default.
+Recommended: install the Claude Code plugin. One install registers the RePrompter skill namespace; future updates use Claude Code's native plugin update flow.
 
 ```text
 /plugin marketplace add AytuncYildizli/reprompter
@@ -170,7 +170,6 @@ Recommended: install the Claude Code plugin. One install registers the RePrompte
 
 If you previously installed `~/.claude/skills/reprompter`, remove that personal copy before using the plugin. Personal skills shadow/duplicate plugin skills, so leaving it in place can make Claude Code load the old copy instead of `/reprompter:reprompter`.
 
-The plugin ships the Ambient Prompt Gate **off by default**, so ordinary Claude turns spawn no RePrompter hook process and incur no hook latency. Explicit `/reprompter:reprompter` use is unchanged. To opt in, add the hooks shown under [Configuration](#ambient-prompt-gate-claude-code-codex-cli-hermes-agent) and set `REPROMPTER_AMBIENT=1`.
 
 Fallback for copy-based or non-plugin setups:
 
@@ -386,7 +385,6 @@ Repromptverse is the team-execution engine (standalone or seeded by a Build brie
 
 **Prompt Flywheel Recipe Fingerprinting** - Every prompt carries a deterministic recipe fingerprint (template + patterns + capability tier + domain + context layers + quality bucket). Strategy learner groups outcomes by fingerprint so recommendations are grounded in repeated evidence, not one-off runs.
 
-**Ambient Prompt Gate (v12.13)** - Opt-in Claude Code, Codex CLI, and Hermes Agent prompt hooks score task-shaped prompts locally and silently nudge only when the request is below threshold. Claude Code also records the boolean Stop-hook acceptance outcome. The gate is fail-soft, never blocks a prompt, dedupes outcomes, and writes no prompt or transcript text to the local outcome log (called telemetry in the code) or state.
 
 **Agent Cards** - Plan Cards (before execution), Status Line (during), Result Cards (after). Full transparency into what agents will do, are doing, and found.
 
@@ -402,9 +400,8 @@ Repromptverse is the team-execution engine (standalone or seeded by a Build brie
 
 ## Privacy
 
-RePrompter never transmits or collects anything from anyone. The Ambient Prompt Gate and flywheel write **local files only** on the user's own machine:
+RePrompter never transmits or collects anything from anyone. The flywheel writes **local files only** on the user's own machine:
 
-- Gate state and outcome log: `$XDG_CACHE_HOME/reprompter/`
 - Flywheel and runtime telemetry runs: `.reprompter/`
 
 No prompt or transcript text is ever persisted. Session ids are sha256-hashed before they are written.
@@ -413,7 +410,7 @@ Fleet flywheel packs are sanitized aggregates only: no prompt text, prompt hashe
 
 The single network call in the entire product is the version self-check (`scripts/version-check.js`) querying the GitHub releases API for the latest RePrompter release. It sends no user data and can be disabled with `REPROMPTER_VERSION_CHECK=0`.
 
-You can inspect the local files, delete them anytime, and kill the gate log with `REPROMPTER_TELEMETRY=0`. To verify the local-only gate directly, read `scripts/prompt-gate.js` and `scripts/stop-gate.js`: they have no network imports.
+You can inspect the local files and delete them anytime.
 
 ---
 
@@ -467,7 +464,6 @@ All benchmarks at 100%: swarm routing (9/9), real-world routing (64/64), artifac
 | Multi-agent parallel | yes | yes | yes | yes | yes | - |
 | Multi-agent sequential | yes | yes | yes | yes | yes | yes |
 | Workflow preflight / Option H | yes³ | - | - | - | - | - |
-| Ambient gate | yes | yes | - | - | yes⁴ | - |
 | Relay delivery (headless-relay) | yes⁵ | yes⁵ | yes⁵ | - | yes⁵ | - |
 
 ¹ Claude Code `/goal` requires CLI v2.1.139+ (shipped 2026-05-11) and depends on the hooks layer. Under `disableAllHooks` or `allowManagedHooksOnly` in `settings.json`, `/goal` is unavailable on any version — v2.1.140 only upgraded the failure mode from a silent hang to a clear error message. No config flag needed beyond the version pin in environments that permit hooks; managed environments that block hooks must use Single mode for goal-shaped work.
@@ -482,68 +478,12 @@ Hermes parallel paths: **G1 `delegate_task` batch** for normal Repromptverse, **
 
 ³ Claude dynamic Workflow tool (**Option H** + the **Workflow preflight** lane): RePrompter compiles the reprompted task into a runnable `.workflow.js` (JS-scripted background fan-out — `agent()`/`parallel()`/`pipeline()` with schema-validated returns and `resumeFromRunId`). Picked at Order 4, just below Option B, because the Workflow tool has no mid-run cross-agent messaging. First-class ultracode (adversarial verify + completeness critic + budget-scaled fleets) with a `--no-ultracode` off-ramp. See `references/runtime/claude-workflow-runtime.md`. Compiler: `scripts/workflow-command.js`.
 
-⁴ Hermes Agent installs ship no `scripts/` helpers, so the Ambient Prompt Gate needs a git clone or copied checkout that includes `scripts/prompt-gate.js`.
 
 ⁵ Requires the [headless-relay](https://github.com/dorukardahan/headless-relay) skill (v1.3.1+) installed in the same session — its README documents install paths for Claude Code, Codex CLI, OpenClaw, and Hermes. The offer is availability-gated: only targets whose CLI is installed and authenticated are listed (built-in lanes plus user-connected custom/local targets), and when none are available — or the relay skill is absent — the step is completely silent. Grok CLI is a relay *target*, not a documented headless-relay host. The Grok target additionally requires headless-relay **v2.0.0+**, which isolates Grok fail-closed in a non-git directory (**v3.0.0 recommended — it also runs Grok under a hermetic `env -i` with a clean `HOME`/temp `GROK_HOME` and its cross-tool config scan off, so your global `~/.grok` rules do not leak into the model turn**); on an older relay, do not deliver to Grok.
 
 ---
 
 ## Configuration
-
-### Ambient Prompt Gate (Claude Code, Codex CLI, Hermes Agent)
-
-Ambient hooks are explicit opt-in. To enable them, keep a checkout or copy-based install at a stable absolute path, add the hooks manually, and enable the feature in the same settings file. A plugin-only install intentionally has no ambient registration.
-
-```json
-{
-  "env": { "REPROMPTER_AMBIENT": "1" },
-  "hooks": {
-    "UserPromptSubmit": [
-      { "hooks": [ { "type": "command", "command": "node /absolute/path/to/skills/reprompter/scripts/prompt-gate.js" } ] }
-    ],
-    "Stop": [
-      { "hooks": [ { "type": "command", "command": "node /absolute/path/to/skills/reprompter/scripts/stop-gate.js" } ] }
-    ]
-  }
-}
-```
-
-For Codex CLI copy-based installs, add a documented hook definition:
-
-```json
-{
-  "hooks": {
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "env REPROMPTER_AMBIENT=1 node /absolute/path/to/skills/reprompter/scripts/prompt-gate.js --format=codex",
-            "timeout": 4
-          }
-        ]
-      }
-    ]
-  }
-}
-```
-
-Review and trust the command via `/hooks`; changing the command requires re-trusting because Codex keys trust to the hook definition hash. Codex's `[features] hooks = false` disables all hooks.
-
-For Hermes Agent, use a clone or copied checkout that includes `scripts/`, then document the shell hook in `~/.hermes/config.yaml`:
-
-```yaml
-hooks:
-  pre_llm_call:
-    - command: "env REPROMPTER_AMBIENT=1 node /absolute/path/to/skills/reprompter/scripts/prompt-gate.js --format=hermes"
-      timeout: 4
-```
-
-Hermes asks for first-use approval per `(event, command)`; non-TTY runs need `HERMES_ACCEPT_HOOKS=1` or `hooks_auto_accept: true`. Both snippets use `env` so the variable is set whether or not the runtime executes the command through a shell, and both timeouts stay above the gate's 3s internal stdin deadline so its fail-open path is reachable. `pre_llm_call` cannot block, matching RePrompter's never-block contract.
-
-Ambient flags: `REPROMPTER_AMBIENT=1` explicitly enables nudges and outcome recording; unset, empty, `0`, and every other value keep them off. `REPROMPTER_AMBIENT_THRESHOLD` changes the default score threshold (`5`), `REPROMPTER_AMBIENT_COOLDOWN_MIN` changes the per-session cooldown (`15`), and `REPROMPTER_TELEMETRY=0` disables the privacy-safe gate local outcome log. Runtime-wide hook kill switches still win globally. The gate fails open on malformed input, timeout, or internal failure and never persists prompt or transcript text.
-
-Migration from releases that auto-registered hooks (v13.1.0 and earlier): update or reinstall the plugin so its generated `hooks.json` becomes empty. If you manually copied either old hook into a user settings file, remove it to eliminate the process spawn on normal turns. Keeping the entry is safe while `REPROMPTER_AMBIENT` is unset because the script now exits before reading stdin, but only removing the entry guarantees zero hook-process latency. Add the opt-in settings above only if you want ambient suggestions; `/reprompter:reprompter` does not depend on them.
 
 ### Repromptverse
 
