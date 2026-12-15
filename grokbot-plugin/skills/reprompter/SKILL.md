@@ -11,10 +11,10 @@ compatibility: |
   `/goal` preflight mode works on Codex CLI (any version exposing the `goals` feature), Claude Code CLI v2.1.139+, and Hermes Agent; all three runtimes accept the same `/goal <objective>` shape. Disabled on Claude surfaces without `/goal` support, OpenClaw, and Grok CLI.
 metadata:
   author: AytuncYildizli
-  version: 14.0.0
+  version: 14.0.1
 ---
 
-# RePrompter v14.0.0
+# RePrompter v14.0.1
 
 > **Your prompt sucks. Let's fix that.** Two intents: improve my prompt, or build this whole thing. Improve turns a rough prompt into a scored structured prompt (or a `/goal` command); Build writes one prompt that builds a whole app, game, or site. If you have more than one model, the interview asks which one will run the prompt.
 
@@ -54,7 +54,7 @@ Users learn two sentences. Everything else is machinery underneath them.
 |---|---|
 | reprompt / improve a prompt (interview, scoring, templates) | `../reprompter-improve/SKILL.md` |
 | one-shot / Build triggers; or Improve's router picks outcome-prose | `../reprompter-oneshot/SKILL.md` |
-| before /goal | `../reprompter-goal/SKILL.md`, after `reprompter-improve` |
+| `/goal`, `before /goal`, `for /goal`, "Codex /goal", "Claude Code /goal", "Hermes /goal", improve a goal prompt | `../reprompter-goal/SKILL.md`, after `reprompter-improve` |
 
 ## Shared references
 

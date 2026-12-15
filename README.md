@@ -8,9 +8,9 @@
 
 **Your prompt sucks. Let's fix that.**
 
-[![Version](https://img.shields.io/badge/version-14.0.0-0969da)](https://github.com/aytuncyildizli/reprompter/releases)
+[![Version](https://img.shields.io/badge/version-14.0.1-0969da)](https://github.com/aytuncyildizli/reprompter/releases)
 [![License](https://img.shields.io/github/license/aytuncyildizli/reprompter?color=2da44e)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-79%20passing-2da44e)](#testing)
+[![Tests](https://img.shields.io/badge/tests-83%20passing-2da44e)](#testing)
 [![Stars](https://img.shields.io/github/stars/aytuncyildizli/reprompter?style=flat&color=f0883e)](https://github.com/aytuncyildizli/reprompter/stargazers)
 
 > **v14.0.0:** Repromptverse teams, the Workflow `.workflow.js` mode, Reverse extraction, headless-relay delivery, and the flywheel/telemetry machinery are removed; they remain in git history. What stays: Improve (interview → structured prompt → quality score), One-Shot, `/goal` cards, target model profiles, and interview-based model routing.
@@ -52,7 +52,7 @@ Gemini 4 Argon was deprecated on 15 Dec 2026 and routes to Gemini 4 Carbon. Clau
 | **"reprompt this: ..."** — make my prompt better | Interview → the right shape for the job: a structured, scored spec prompt for bounded work, or an autonomous build prompt for whole-product asks (announced, overridable) |
 | **"one-shot this: ..."** — build this whole thing | Plain-language interview (max 4 questions) → a prose build prompt that finishes in one session |
 
-**Where the result goes.** Improve outputs can be pasted (default) or compressed to a `/goal` command (Codex, Claude Code, Hermes).
+**Where the result goes.** Improve outputs can be pasted (default) or, for spec-XML results only, compressed to a `/goal` command (Codex, Claude Code, Hermes). Outcome-prose build briefs and design-loop prompts are delivered as-is.
 
 ---
 
@@ -374,22 +374,22 @@ The single network call in the entire product is the version self-check (`script
 ## Testing
 
 ```bash
-npm run check    # 79 tests
+npm run check    # 83 tests
 npm run test:goal-command  # individual suite example
 ```
 
 | Suite | Tests |
 |-------|------:|
 | no-cot-scaffolding | 3 |
-| intent-router | 5 |
+| intent-router | 6 |
 | capability-policy (model catalog) | 1 |
-| route-model | 16 |
+| route-model | 19 |
 | artifact-evaluator | 4 |
 | goal-command | 11 |
 | version-check | 21 |
 | hermes-package | 9 |
 | plugin-package | 9 |
-| **Total** | **79** |
+| **Total** | **83** |
 ---
 
 ## Compatibility

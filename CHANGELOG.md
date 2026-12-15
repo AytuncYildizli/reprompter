@@ -1,3 +1,12 @@
+## v14.0.1 (2026-12-15) — Review follow-ups
+
+- Model question: the host model stays among the options (max 5) even when it shares a family with the recommended pick.
+- Local models use the served model family's effort/thinking setting (e.g. `local/qwen4` uses `reasoning_effort`); local models with no recognizable family get no generic thinking toggle. A non-string `family` is ignored.
+- SKILL.md passes the task to `route-model.js` via stdin instead of argv.
+- A One-Shot phrase inside quotes no longer switches to the One-Shot lane.
+- grokbot entry skill lists the full `/goal` trigger phrases. README notes that `/goal` applies only to spec-XML outputs.
+- Model-profile links: dropped the redundant rules-section anchor; GitHub's heading id resolves.
+
 ## v14.0.0 (2026-12-15) — Breaking: removed team, workflow, reverse and relay modes
 
 RePrompter is now two intents only: **Improve** (interview → structured prompt → quality score, with quick mode, task types/templates, target-model profiles and the interview question "Which model will run this?") and **Build / One-Shot**, plus the `/goal` command card as an Improve output format.
