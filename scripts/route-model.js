@@ -59,7 +59,7 @@ const EFFORT = {
 function familyOf(id, local) {
   if (local || /^local\//.test(id)) return "local";
   const provider = id.includes("/") ? id.split("/")[0] : "";
-  if (FAMILIES[provider]) return provider;
+  if (Object.hasOwn(FAMILIES, provider)) return provider;
   const s = id.toLowerCase();
   if (/claude/.test(s)) return "anthropic";
   if (/gpt|^o\d/.test(s)) return "openai";
@@ -76,11 +76,16 @@ function familyOf(id, local) {
 function normalizeModel(entry) {
   const m = typeof entry === "string" ? { id: entry } : { ...entry };
   m.local = Boolean(m.local) || /^local\//.test(m.id);
-  m.family = m.family || familyOf(m.id, m.local);
+  m.family = m.family && Object.hasOwn(FAMILIES, m.family) ? m.family : familyOf(m.id, m.local);
   return m;
 }
 
 const MAX_INTERVIEW_OPTIONS = 5;
+// Anchor ids placed above the family headings in references/runtime/model-profiles.md.
+const PROFILE_ANCHORS = {
+  anthropic: "anthropic", openai: "openai", google: "google", xai: "xai", qwen: "qwen",
+  deepseek: "deepseek", moonshot: "kimi", zhipu: "glm", local: "local",
+};
 const CATALOG_DEFAULTS = () => DEFAULT_MODEL_CATALOG.map((m) => normalizeModel({ id: m.id }));
 
 // CLI on PATH -> the model family it usually runs. opencode is multi-provider, so it is
@@ -170,6 +175,7 @@ function matches(model, pref) {
 
 function route(text, models) {
   if (!models || !models.length) models = CATALOG_DEFAULTS();
+  models = models.map(normalizeModel);
   const task = classifyTask(text || "");
   const prefs = PREFERENCE[task.type];
   let chosen = null;
@@ -195,7 +201,7 @@ function route(text, models) {
     family: chosen.family,
     effort,
     reason,
-    profile: "references/runtime/model-profiles.md#" + chosen.family,
+    profile: "references/runtime/model-profiles.md#" + (Object.hasOwn(PROFILE_ANCHORS, chosen.family) ? PROFILE_ANCHORS[chosen.family] : "rules-for-every-current-model"),
   };
 }
 
