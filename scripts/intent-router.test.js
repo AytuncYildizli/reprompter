@@ -56,4 +56,6 @@ test("a One-Shot phrase inside quotes does not switch lanes", () => {
   assert.equal(routeIntent('reprompt this: explain what "one-shot this" means').mode, "single");
   assert.equal(routeIntent("clean up this prompt: `tek promptla` in the docs").mode, "single");
   assert.equal(routeIntent("one-shot this: a landing page").mode, "oneshot");
+  assert.equal(routeIntent("reprompt this: explain what 'one-shot this' means").mode, "single");
+  assert.equal(routeIntent("don't polish it, one-shot this landing page").mode, "oneshot");
 });

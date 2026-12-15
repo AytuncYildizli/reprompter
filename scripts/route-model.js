@@ -4,8 +4,8 @@
 // effort, with a one-line reason. Deterministic rules table; no network calls.
 // Also builds the interview question "Which model will run this?" from models detected
 // on the machine (best effort, no network).
-// usage: printf %s "<task text>" | node scripts/route-model.js [--host <model>] [--models a,b] [--json]
-// Task text on argv still works, but stdin keeps it out of the process list.
+// usage: node scripts/route-model.js [--host <model>] [--models a,b] [--json]
+// Task text is read from stdin (e.g. a quoted heredoc); argv text still works.
 
 const { spawnSync } = require("node:child_process");
 const { DEFAULT_MODEL_CATALOG } = require("./capability-policy");
@@ -134,7 +134,7 @@ function interviewOptions(text, available) {
   const chosen = models.find((m) => m.id === pick.model) || models[0];
   // Keep the host model even when it shares a family with the pick.
   const host = models.find((m) => m.host && m.id !== chosen.id);
-  const families = new Set([chosen.family]);
+  const families = new Set(host ? [chosen.family, host.family] : [chosen.family]);
   const rest = host ? [host] : [];
   for (const m of [...models].sort((a, b) => score(b) - score(a))) {
     if (rest.length >= MAX_INTERVIEW_OPTIONS - 1) break;
