@@ -80,6 +80,7 @@ function normalizeModel(entry) {
   return m;
 }
 
+const MAX_INTERVIEW_OPTIONS = 5;
 const CATALOG_DEFAULTS = () => DEFAULT_MODEL_CATALOG.map((m) => normalizeModel({ id: m.id }));
 
 // CLI on PATH -> the model family it usually runs. opencode is multi-provider, so it is
@@ -121,9 +122,26 @@ function detectModels({ host, run = defaultRun } = {}) {
 function interviewOptions(text, available) {
   const models = available && available.length ? available.map(normalizeModel) : CATALOG_DEFAULTS();
   const pick = route(text, models);
-  const options = models.map((m) => ({ id: m.id, recommended: m.id === pick.model }));
-  options.sort((a, b) => Number(b.recommended) - Number(a.recommended));
-  return { question: "Which model will run this?", options, pick, detected: Boolean(available && available.length) };
+  // At most 5 options: the recommended pick first, then the strongest other models,
+  // one per family. The user can always type a model that is not listed.
+  const score = (m) => (DEFAULT_MODEL_CATALOG.find((c) => matches(m, c.id)) || { reasoning: 0 }).reasoning;
+  const chosen = models.find((m) => m.id === pick.model) || models[0];
+  const families = new Set([chosen.family]);
+  const rest = [];
+  for (const m of [...models].sort((a, b) => score(b) - score(a))) {
+    if (rest.length >= MAX_INTERVIEW_OPTIONS - 1) break;
+    if (m.id === chosen.id || families.has(m.family)) continue;
+    families.add(m.family);
+    rest.push(m);
+  }
+  const options = [{ id: chosen.id, recommended: true }, ...rest.map((m) => ({ id: m.id, recommended: false }))];
+  return {
+    question: "Which model will run this?",
+    options,
+    other: "Or type another model.",
+    pick,
+    detected: Boolean(available && available.length),
+  };
 }
 
 function classifyTask(text) {
@@ -206,6 +224,7 @@ if (require.main === module) {
     const e = p.effort.value === "default" ? p.effort.setting + "=default" : p.effort.setting + "=" + p.effort.value;
     console.log(q.question + (q.detected ? "" : " (nothing detected; catalog defaults)"));
     for (const o of q.options) console.log("- " + o.id + (o.recommended ? " (Recommended, " + e + ")" : ""));
+    console.log(q.other);
     console.log("Why: " + p.reason);
     console.log("Profile: " + p.profile);
   };

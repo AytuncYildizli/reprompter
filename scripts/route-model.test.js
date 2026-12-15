@@ -97,7 +97,7 @@ test("interview options put the router's pick first and marked Recommended", () 
 test("interview offers catalog defaults when nothing is detected", () => {
   const q = interviewOptions("rename the README heading", []);
   assert.equal(q.detected, false);
-  assert.equal(q.options.length, catalog.length);
+  assert.ok(q.options.length <= 5);
   assert.equal(q.options[0].id, "anthropic/claude-sonnet-5-5");
 });
 
@@ -105,4 +105,17 @@ test("route falls back to catalog defaults when no model is available", () => {
   const pick = route("fix a bug", []);
   assert.ok(pick.model);
   assert.deepEqual(route("fix a bug", []), route("fix a bug"));
+});
+
+
+test("interview options are capped at 5, one per family, recommended first, and allow typing another model", () => {
+  const many = catalog.map((c) => c.id).concat(["local/qwen4:35b", "local/llama"]);
+  const q = interviewOptions("classify 5000 tickets in bulk", many);
+  assert.ok(q.options.length <= 5, "at most 5 options");
+  assert.equal(q.options[0].id, q.pick.model);
+  assert.equal(q.options[0].recommended, true);
+  const fams = q.options.map((o) => normalizeModel(o.id).family);
+  assert.equal(new Set(fams).size, fams.length, "one option per family");
+  assert.equal(new Set(q.options.map((o) => o.id)).size, q.options.length);
+  assert.match(q.other, /type another model/);
 });
