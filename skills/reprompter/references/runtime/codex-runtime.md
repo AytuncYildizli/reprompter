@@ -2,7 +2,7 @@
 
 Canonical reference for `/goal` preflight on OpenAI Codex CLI.
 
-**Target:** Codex CLI 0.121.0+ (`multi_agent` feature flag stabilized in 0.115.0 on 2026-03-16; default-enabled in current releases).
+**Target:** Codex CLI 0.121.0+.
 
 ---
 

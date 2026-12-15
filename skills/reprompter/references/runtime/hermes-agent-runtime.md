@@ -2,7 +2,7 @@
 
 Canonical reference for running RePrompter on Nous Research Hermes Agent. Used by the `/goal` preflight lane.
 
-**Target:** Hermes Agent v0.13.0 / 2026.5.7 or later for `/goal` and Kanban-era behavior.
+**Target:** Hermes Agent v0.13.0 / 2026.5.7 or later for `/goal`.
 
 ---
 

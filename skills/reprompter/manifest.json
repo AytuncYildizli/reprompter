@@ -77,13 +77,13 @@
     },
     {
       "path": "references/runtime/codex-runtime.md",
-      "source_sha256": "355296f75bcf9ae70ec9d3a2cf01809d3169c8fae8342b3241faa82d66c3d1fe",
-      "generated_sha256": "3478f9e3a6ba0b9413e95f8419e399371ed92858492dd85f0b928be6db61f188"
+      "source_sha256": "9f7f149f69d2e2e8be3860f180084ef5c85aa134538692dc865e484eb4ae8f1a",
+      "generated_sha256": "aba00f9f25aa369b339ca67dcae5b485249b2db888d62ae09c34cf79e722d13c"
     },
     {
       "path": "references/runtime/hermes-agent-runtime.md",
-      "source_sha256": "f7dd23c68d2042df826c28a4ad6956d82f652f0dbd4505ebd3fada61c26609e6",
-      "generated_sha256": "f7dd23c68d2042df826c28a4ad6956d82f652f0dbd4505ebd3fada61c26609e6"
+      "source_sha256": "ef56430ea8351ffd5754ad9e999f4bfd8912d73f020933c1b8cae56f32873e38",
+      "generated_sha256": "ef56430ea8351ffd5754ad9e999f4bfd8912d73f020933c1b8cae56f32873e38"
     },
     {
       "path": "references/runtime/model-profiles.md",
