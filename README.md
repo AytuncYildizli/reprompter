@@ -8,9 +8,9 @@
 
 **Your prompt sucks. Let's fix that.**
 
-[![Version](https://img.shields.io/badge/version-14.0.3-0969da)](https://github.com/aytuncyildizli/reprompter/releases)
+[![Version](https://img.shields.io/badge/version-14.0.4-0969da)](https://github.com/aytuncyildizli/reprompter/releases)
 [![License](https://img.shields.io/github/license/aytuncyildizli/reprompter?color=2da44e)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-90%20passing-2da44e)](#testing)
+[![Tests](https://img.shields.io/badge/tests-94%20passing-2da44e)](#testing)
 [![Stars](https://img.shields.io/github/stars/aytuncyildizli/reprompter?style=flat&color=f0883e)](https://github.com/aytuncyildizli/reprompter/stargazers)
 
 > **v14.0.0:** Repromptverse teams, the Workflow `.workflow.js` mode, Reverse extraction, headless-relay delivery, and the flywheel/telemetry machinery are removed; they remain in git history. What stays: Improve (interview → structured prompt → quality score), One-Shot, `/goal` cards, target model profiles, and interview-based model routing.
@@ -367,29 +367,29 @@ The prose brief names a real reference, staffs parallel work with a separate har
 
 ## Privacy
 
-RePrompter never transmits or collects anything from anyone. It writes prompt text to disk only when you run `scripts/goal-command.js` with `--out-dir`; otherwise it writes no prompt text.
+RePrompter never transmits or collects anything from anyone. It writes prompt text to disk in only two cases: when you run `scripts/goal-command.js` with `--out-dir`, and when the agent writes the task text to a short-lived temp file so `scripts/route-model.js --task-file` can read it without passing it through the shell. The router deletes that temp file right after reading it, including when reading fails. Otherwise RePrompter writes no prompt text.
 
 The single network call in the entire product is the version self-check (`scripts/version-check.js`) querying the GitHub releases API for the latest RePrompter release. It sends no user data and can be disabled with `REPROMPTER_VERSION_CHECK=0`.
 
 ## Testing
 
 ```bash
-npm run check    # 90 tests
+npm run check    # 94 tests
 npm run test:goal-command  # individual suite example
 ```
 
 | Suite | Tests |
 |-------|------:|
 | no-cot-scaffolding | 3 |
-| intent-router | 8 |
+| intent-router | 10 |
 | capability-policy (model catalog) | 1 |
-| route-model | 24 |
+| route-model | 26 |
 | artifact-evaluator | 4 |
 | goal-command | 11 |
 | version-check | 21 |
 | hermes-package | 9 |
 | plugin-package | 9 |
-| **Total** | **90** |
+| **Total** | **94** |
 ---
 
 ## Compatibility

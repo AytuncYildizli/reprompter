@@ -214,10 +214,23 @@ function parseArgs(argv) {
   const opts = { text: [] };
   // --task-file <path>: read the task from a file instead of argv or stdin.
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === "--models") opts.models = argv[++i].split(",").map((s) => s.trim()).filter(Boolean);
+    if (argv[i] === "--models") {
+      if (!argv[i + 1]) {
+        console.error("--models needs a comma-separated list");
+        process.exit(2);
+      }
+      opts.models = argv[++i].split(",").map((s) => s.trim()).filter(Boolean);
+    }
     else if (argv[i] === "--host") opts.host = argv[++i];
     else if (argv[i] === "--json") opts.json = true;
-    else if (argv[i] === "--task-file") opts.taskFile = argv[++i];
+    else if (argv[i] === "--task-file") {
+      const value = argv[i + 1];
+      if (!value || value.startsWith("--")) {
+        console.error("--task-file needs a file path");
+        process.exit(2);
+      }
+      opts.taskFile = argv[++i];
+    }
     else opts.text.push(argv[i]);
   }
   return opts;
@@ -239,7 +252,21 @@ if (require.main === module) {
     console.log("Why: " + p.reason);
     console.log("Profile: " + p.profile);
   };
-  if (opts.taskFile) run(require("fs").readFileSync(opts.taskFile, "utf8"));
+  if (opts.taskFile) {
+    // The task file is a short-lived temp file: delete it after reading, even if reading fails.
+    const fs = require("fs");
+    let text;
+    try {
+      text = fs.readFileSync(opts.taskFile, "utf8");
+    } catch (err) {
+      console.error("cannot read --task-file: " + err.message);
+      process.exitCode = 1;
+      return;
+    } finally {
+      fs.rmSync(opts.taskFile, { force: true });
+    }
+    run(text);
+  }
   else if (opts.text.length) run(opts.text.join(" "));
   else {
     let stdin = "";
