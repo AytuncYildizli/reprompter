@@ -1,14 +1,9 @@
-## Unreleased — v14.0.4 follow-up: simpler One-Shot routing, read-only task file
-
-- The One-Shot lane now triggers only when the message starts with a trigger phrase, `/oneshot`, or `one-shot:`. Quote scanning and its inch-mark special cases are removed.
-- `route-model.js --task-file` no longer deletes the file; the agent removes its private temp directory after routing (best effort).
-- `--models` rejects missing, flag-looking, or empty values.
-
 ## v14.0.4 (2026-12-15) — Routing hardening
 
-- `route-model.js --task-file` deletes the temp task file after reading it, including when reading fails. A missing or flag-looking `--task-file` value, or a missing `--models` value, exits with a clear error.
-- SKILL.md: if the agent has no file-write tool, it runs the router with stdin redirected from a file. README Privacy now names both cases that write prompt text to disk.
-- Intent router quote stripping is linear-time, and an opening quote right after a digit (`2"one-shot this"`) no longer leaks a quoted trigger.
+- The One-Shot lane triggers only when the message starts with a trigger phrase, `/oneshot`, or `one-shot:`. A trigger phrase later in the message (quoted, explained, or mid-sentence) stays in Improve. Quote scanning is removed.
+- `route-model.js` accepts `--task-file <path>` and only reads the file; it never deletes it. The agent writes the task to a temp file in a private `mktemp -d` directory with its file-write tool and removes that directory after routing (best effort). Without a file-write tool, stdin is redirected from an existing file. No heredoc or echo of task text.
+- `--task-file` and `--models` exit with a clear error on a missing, flag-looking, or (for `--models`) empty value.
+- SKILL.md: if the agent has no file-write tool, it runs the router with stdin redirected from a file. README Privacy names both cases that write prompt text to disk: `/goal --out-dir`, and the short-lived temp task file, which the agent deletes after routing (best effort).
 
 ## v14.0.3 (2026-12-15) — Task file instead of heredoc
 
