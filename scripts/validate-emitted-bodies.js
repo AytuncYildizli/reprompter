@@ -124,7 +124,7 @@ check('team mapping', TEAM, [
 // silently survives onto a runtime with no helpers.
 const FALLBACK = section('## Helper wording');
 const HELPER_PHRASES = [
-  ['one helper per area', /one helper per area/],
+  ['parallel helper staffing clause', /start a helper only for an area that can proceed on its own/],
   ['a separate helper checks each piece', /separate helper/],
   ['the checking helper', /the checking helper/],
   ['the helper doing the checking', /the helper doing the checking/],

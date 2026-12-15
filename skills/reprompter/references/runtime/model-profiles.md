@@ -1,0 +1,80 @@
+# Model Profiles (current as of 15 Dec 2026)
+
+Use this file only when the user names the model or model family that will execute the generated prompt ("for GPT-6.3", "this goes to Qwen4 locally", "target: Grok"). With no named target, emit the normal template unchanged.
+
+Two kinds of guidance live here:
+
+- **Prompt text** changes what you write into the emitted prompt.
+- **API settings** (effort, thinking level, structured output, caching) are not prompt text. When relevant, mention the recommended setting to the user in one line *outside* the copyable prompt. Never paste API parameters into the prompt body.
+
+## Rules for every current model
+
+1. **No chain-of-thought scaffolding.** Current models reason internally. Do not add "think step by step", "show your reasoning", "let's think step by step", or a fixed reasoning plan. State the goal, the constraints, and how the result is checked. (RePrompter already does this: see "Reasoning-friendly prompting" in SKILL.md.)
+2. **Outcome over procedure.** Describe what done looks like and the load-bearing constraints; leave the method to the model unless the method itself is a requirement.
+3. **Structured output goes through the API when the caller owns the request.** Name the shape in `<output_format>`; embed a full schema in the prompt only as a fallback. Never use an assistant prefill.
+4. **Plain emphasis.** Use capitals (`MUST`, `CRITICAL`) only for safety or contract boundaries; aggressive emphasis makes current models over-comply or over-trigger tools.
+5. **Delegation is expectation-setting, not a standing order.** Say when a helper is worth starting and what it costs; do not tell the model to always fan out or delegate.
+6. **Cache-friendly layout for reusable prompts.** Put the stable part first (role, standing rules, reference material, examples) and the part that changes per request (the task input) last. Keep the stable prefix byte-identical between runs; a timestamp or request id near the top defeats prefix caching.
+
+## Anthropic — Claude Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5
+
+- Effort is the main control: `low`, `medium`, `high` (Fable 5.2 default), `xhigh`, `max`. Suggest lowering effort for well-specified tasks; raising it for long unattended work.
+- Fable 5.2 and Opus 5.5 have adaptive thinking always on. Do not add "think carefully" style lines.
+- For long agentic tasks on Fable 5.2 at lower effort, a short "finish the whole task, do not stop while work is still owed" line helps; at `high` and above it is usually unnecessary.
+- Review lines written for earlier models: standing "delegate" instructions and a token budget shown to the model raised cost or caused side effects on Fable 5.2. Do not put a remaining-token budget into the prompt.
+- Subagents: state when delegation is worth it instead of instructing it. Fable 5.2 delegates readily when prompts invite it.
+- XML tags to separate instructions, context, examples, and inputs are still recommended.
+- Claude Mythos 5.2 has the same specs as Fable 5.2 but is limited to organizations verified through Anthropic's programs; treat "Mythos" targets like Fable 5.2.
+- Guides: [Prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices), [Prompting Claude Fable 5.2](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2), [Models overview](https://platform.claude.com/docs/en/about-claude/models/overview), [Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching).
+
+## OpenAI — GPT-6.3 Astra, GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna
+
+- Reasoning effort: `low`, `medium`, `high`, `xhigh`, `max` (Terra and Luna also accept `none`). GPT-6.3 Astra adds a persistent reasoning mode for very long tasks.
+- Start from the existing prompt and remove broad instructions about formatting, coding style, and frontend design one at a time; keep only the conventions the application relies on.
+- Give the model room for independent judgment: it may push back on a user suggestion that conflicts with the evidence.
+- For unsupervised tasks, define how to verify the result, and tell the model to finish the rest of the task and report what it could not complete when one part is blocked.
+- GPT-6.3 Astra does not support Pro mode or Ultrafast mode.
+- Guides: [Using GPT-6.3](https://developers.openai.com/api/docs/guides/latest-model), [Models](https://developers.openai.com/api/docs/models), [Keep the prefix unchanged (caching)](https://developers.openai.com/api/docs/guides/keep-prefix-unchanged).
+
+## Google — Gemini 4 Carbon, Neon, Hydrogen; Gemini 3.8 Flash
+
+- `gemini-4-argon` is deprecated as of 15 Dec 2026 and routes to `gemini-4-carbon`. Use Carbon for the strongest reasoning, Neon for faster responses, Hydrogen for fast everyday coding.
+- Thinking is on by default; control depth with `thinking_level` (`low`, `medium`, `high`; Neon and Hydrogen also `xhigh`).
+- Start with general, outcome-first instructions; add explicit steps only if the first attempt misses. Few-shot examples help with format.
+- Guides: [Models](https://ai.google.dev/gemini-api/docs/models), [Gemini thinking](https://ai.google.dev/gemini-api/docs/thinking), [Prompt design strategies](https://ai.google.dev/gemini-api/docs/prompting-strategies), [Thinking prompting guide](https://docs.cloud.google.com/gemini/platform/models/capabilities/thinking/prompting-guide).
+
+## xAI — Grok 4.7
+
+- `reasoning_effort`: `low`, `medium`, `high` (default), `xhigh`. Reasoning cannot be turned off on 4.7 (`none` returns an error; only 4.3 accepted it).
+- Supports function calling and structured outputs. Context window 500k tokens.
+- Guides: [Grok 4.7](https://docs.grok.com/developers/models/grok-4.7), [Reasoning](https://docs.grok.com/developers/model-capabilities/text/reasoning), [Models](https://docs.grok.com/developers/models).
+
+## Qwen — Qwen4-Max (hosted), Qwen4-35B-A3B (open weight, runs locally)
+
+- Hybrid thinking, on by default. Toggle with `enable_thinking`; set depth with `reasoning_effort` or a `thinking_budget`. Qwen4-35B-A3B exposes effort levels `xhigh`, `high` (default), `low`, `off`.
+- Explicit prefix caching: keep shared system prompts, tool definitions, and reference documents at the start and unchanged.
+- Local runtimes for Qwen4-35B-A3B: Ollama (`ollama run qwen4`), llama.cpp, vLLM, SGLang, MLX.
+- Guides: [Qwen4-Max](https://docs.qwencloud.com/developer-guides/getting-started/latest-model), [Thinking](https://docs.qwencloud.com/developer-guides/text-generation/thinking), [Qwen4 release post](https://huggingface.co/blog/qwen4), [Ollama qwen4](https://ollama.com/library/qwen4).
+
+## DeepSeek — DeepSeek-V4.1-Flash (API name `deepseek-flash`), DeepSeek-V4-Pro
+
+- Thinking is on by default. OpenAI-format calls use `{"thinking": {"type": "enabled/disabled"}}` plus `reasoning_effort` `low`, `high`, `max`; the Responses API uses `reasoning.effort` (`none` disables thinking).
+- In thinking mode `temperature`, `presence_penalty`, and `frequency_penalty` have no effect.
+- With tool calls, pass prior `reasoning_content` back on later turns.
+- Guides: [Thinking Mode](https://api-docs.deepseek.com/guides/thinking_mode/), [Models & Pricing](https://api-docs.deepseek.com/quick_start/pricing).
+
+## Kimi — Kimi K3.1 Pro
+
+- `kimi-k3.1-pro`: hybrid thinking, on by default, 1M context.
+- Kimi's prompt guide favors clear instructions, a role, delimiters (XML tags, headings, triple quotes) between input parts, examples, and explicit output length. Its "define the steps" advice is about task decomposition, not asking the model to reveal its reasoning; prefer outcome and checks for reasoning work.
+- Guides: [Model list](https://platform.kimi.ai/docs/models), [Best practices for prompts](https://platform.kimi.ai/docs/guide/prompt-best-practice).
+
+## GLM — GLM-5.4
+
+- `glm-5.4`: deep thinking is forced on (`thinking: {type: "enabled"}`; disabling returns an error). Depth is `reasoning_effort` `low`, `high`, or `max` (default).
+- Recommended sampling: `temperature: 1`, `top_p: 0.95`; tune only one of them. Supports structured output and context caching.
+- Guides: [GLM-5.4](https://docs.z.ai/guides/llm/glm-5.4), [Migrate to GLM-5.4](https://docs.z.ai/guides/overview/migrate-to-glm-new).
+
+## Local OpenAI-compatible servers
+
+Ollama (`http://localhost:11434/v1`), LM Studio (`:1234/v1`), llama.cpp, MLX LM (`:8080/v1`), vLLM (`:8000/v1`), and SGLang all accept the OpenAI chat-completions shape. Apply the profile of the model family being served. Small local models follow instructions less reliably: keep the prompt short, use explicit output format, and prefer one task per prompt.

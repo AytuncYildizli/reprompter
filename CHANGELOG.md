@@ -1,3 +1,20 @@
+## v13.4.0 (2026-12-15) — Current models and model profiles
+
+### Changed
+
+- **Model catalog refreshed for Dec 2026.** Added Claude Fable 5.2 (`claude-fable-5-2`), xAI Grok 4.7, Qwen4-Max, the open-weight Qwen4-35B-A3B, DeepSeek-V4.1-Flash (`deepseek-flash`), Kimi K3.1 Pro and GLM-5.4. `gpt-6-astra` became `gpt-6.3-astra`, OpenAI's current flagship. `gemini-4-argon` became `gemini-4-carbon`: Google deprecated Argon on 15 Dec 2026 and routes its requests to Carbon. Claude Mythos 5.2 is not in the catalog because it is limited to verified organizations. Metric scores are routing heuristics, not benchmark results.
+- **Target model profiles.** New `references/runtime/model-profiles.md` records, per family, the official prompting guidance that changes the emitted prompt: effort and thinking controls, no chain-of-thought scaffolding, structured output through the API, delegation as expectation-setting, and a stable prefix first for prompt caching. Each family links its vendor guide. SKILL.md applies the profile when the user names a target model, and keeps API settings outside the copyable prompt.
+- **One-Shot helper staffing is expectation-setting.** The default, maximal and worked-example bodies said "Work the areas in parallel where they don't touch, one helper per area". They now say to start a helper only for an area that can proceed on its own, and no more helpers than there are such areas. The maximal Claude Code runtime line no longer says "Fan out sub-agents". Anthropic's Fable 5.2 guide says standing instructions to delegate can make the model delegate more than the task needs.
+- **No token budget in the prompt.** SKILL.md now says not to write a remaining-token budget into the prompt; on Fable 5.2 a budget shown to the model changed how much it spent.
+- **Grok runtime notes name the current model.** Lines that described the model as Grok 4.3 now name Grok 4.7. "Grok 4.3+" stays where it means the CLI release that added the `spawn_subagent` tool signature.
+- **README.** New "Current models (Dec 2026)" table with vendor guide links. The test badge and table said 344; `npm run check` runs 356.
+- **Benchmark reports regenerated** from the checked-in fixtures with the current catalog. No live model calls.
+
+### Added
+
+- `scripts/no-cot-scaffolding.test.js`, run by `npm run check`: fails if a prompt template, the pattern catalog or SKILL.md tells the model to think step by step or show its reasoning.
+- A capability-policy test that the catalog holds the current model ids and none of the retired ones.
+
 ## v13.3.1 (2026-11-04) — Installs that work as documented
 
 ### Fixed

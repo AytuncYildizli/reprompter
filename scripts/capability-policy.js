@@ -3,6 +3,19 @@
 
 const DEFAULT_MODEL_CATALOG = [
   {
+    id: "anthropic/claude-fable-5-2",
+    provider: "anthropic",
+    maxContextK: 1000,
+    metrics: {
+      reasoning: 10,
+      reliability: 10,
+      latency: 3,
+      costEfficiency: 2,
+      longContext: 9,
+      toolReliability: 9,
+    },
+  },
+  {
     id: "anthropic/claude-opus-5-5",
     provider: "anthropic",
     maxContextK: 1000,
@@ -29,7 +42,7 @@ const DEFAULT_MODEL_CATALOG = [
     },
   },
   {
-    id: "openai/gpt-6-astra",
+    id: "openai/gpt-6.3-astra",
     provider: "openai",
     maxContextK: 1050,
     metrics: {
@@ -55,7 +68,7 @@ const DEFAULT_MODEL_CATALOG = [
     },
   },
   {
-    id: "google/gemini-4-argon",
+    id: "google/gemini-4-carbon",
     provider: "google",
     maxContextK: 1000,
     metrics: {
@@ -78,6 +91,84 @@ const DEFAULT_MODEL_CATALOG = [
       costEfficiency: 9,
       longContext: 10,
       toolReliability: 6,
+    },
+  },
+  {
+    id: "xai/grok-4.7",
+    provider: "xai",
+    maxContextK: 500,
+    metrics: {
+      reasoning: 9,
+      reliability: 8,
+      latency: 6,
+      costEfficiency: 7,
+      longContext: 6,
+      toolReliability: 8,
+    },
+  },
+  {
+    id: "qwen/qwen4-max",
+    provider: "qwen",
+    maxContextK: 1000,
+    metrics: {
+      reasoning: 9,
+      reliability: 8,
+      latency: 5,
+      costEfficiency: 6,
+      longContext: 9,
+      toolReliability: 8,
+    },
+  },
+  {
+    id: "qwen/qwen4-35b-a3b",
+    provider: "qwen",
+    maxContextK: 1000,
+    metrics: {
+      reasoning: 7,
+      reliability: 7,
+      latency: 8,
+      costEfficiency: 9,
+      longContext: 9,
+      toolReliability: 7,
+    },
+  },
+  {
+    id: "deepseek/deepseek-flash",
+    provider: "deepseek",
+    maxContextK: 1000,
+    metrics: {
+      reasoning: 8,
+      reliability: 7,
+      latency: 7,
+      costEfficiency: 10,
+      longContext: 9,
+      toolReliability: 7,
+    },
+  },
+  {
+    id: "moonshot/kimi-k3.1-pro",
+    provider: "moonshot",
+    maxContextK: 1000,
+    metrics: {
+      reasoning: 9,
+      reliability: 8,
+      latency: 5,
+      costEfficiency: 6,
+      longContext: 9,
+      toolReliability: 8,
+    },
+  },
+  {
+    id: "zhipu/glm-5.4",
+    provider: "zhipu",
+    maxContextK: 1000,
+    metrics: {
+      reasoning: 9,
+      reliability: 8,
+      latency: 5,
+      costEfficiency: 7,
+      longContext: 9,
+      toolReliability: 8,
     },
   },
 ];

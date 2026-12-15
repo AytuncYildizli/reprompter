@@ -14,10 +14,10 @@ compatibility: |
   A post-output delivery step can — offered once as a structured choice (plain-text fallback) over the relay targets headless-relay's preflight marks available (built-in lanes plus user-connected custom/local targets), never auto-executed — hand a finished Single/Reverse prompt to the headless-relay skill; the orchestrator reviews the relayed answer against the prompt's success criteria by default. When the relay skill is not installed, no target is available, or availability cannot be verified, the step is invisible.
 metadata:
   author: AytuncYildizli
-  version: 13.3.1
+  version: 13.4.0
 ---
 
-# RePrompter v13.3.1
+# RePrompter v13.4.0
 
 > **Your prompt sucks. Let's fix that.** Two intents — improve my prompt, or build this whole thing — with `/goal`, Workflow, team execution and cross-model delivery as places the result can go. **v13 (RePrompter v2) restructures six lanes into two intents: a specifiability router picks spec-XML or an autonomous build prompt inside Improve, and Build can run as one prompt or split across a team. Every v12 trigger that asks for RePrompter keeps working; generic build phrases such as "vibe a game" route to Build once RePrompter is selected but no longer select it on their own.**
 
@@ -426,6 +426,7 @@ After interview completes, immediately:
 2. Generate the full polished prompt
 3. Show quality score (before/after table) for spec-XML. Outcome-prose and design-loop prompts are delivered unscored.
 4. Ask if user wants to execute or copy
+5. If the user named the target model or family, apply `references/runtime/model-profiles.md` to the emitted prompt (no CoT scaffolding, outcome over procedure, delegation as expectation-setting); mention any API setting such as effort outside the copyable prompt.
 
 ```
 ❌ WRONG: Ask interview questions → stop
@@ -1297,7 +1298,7 @@ Full template, interview, bracket-filling rules, and worked example: `references
 The shape in brief — three prose paragraphs, no XML. This describes **default mode**; maximal mode replaces paragraph 3's checklist with the unreachable reference as its only bar and has no done-list at all:
 
 1. **What good looks like** — a real named reference (never "AAA"/"polished", which let the model pick its own generous bar), one phrase of what quality means here, two seed work areas, then "anything you could think of" so the model enumerates the rest itself.
-2. **Who does the work** — get one end-to-end slice running first, then expand; work areas in parallel where they don't touch, one helper per area, integrating as you go. A **separate** helper checks each piece and is told to be a harsh critic, not an encouraging one, and it writes and calibrates its own checks. Never let a builder grade its own work - self-graded work always passes. On a runtime with no helper mechanism, swap both helper sentences for an explicit hostile self-review pass and say it is weaker; never leave a prompt demanding a separate checker where none can exist.
+2. **Who does the work** — get one end-to-end slice running first, then expand; work independent areas in parallel where that helps, starting a helper only for an area that can proceed on its own and no more helpers than there are such areas, integrating as you go. A **separate** helper checks each piece and is told to be a harsh critic, not an encouraging one, and it writes and calibrates its own checks. Never let a builder grade its own work - self-graded work always passes. On a runtime with no helper mechanism, swap both helper sentences for an explicit hostile self-review pass and say it is weaker; never leave a prompt demanding a separate checker where none can exist.
 3. **When it is done** (default mode) — a 5-12 item done-list, each item checkable by looking at the built thing, each closable as "not possible in {stack}, because X" only when genuinely impossible, or recorded unverified when a named measurement condition cannot be reproduced. The checker confirms items on the real running artifact, never on the builder's summary, and a final smoothing pass reconciles the separately built pieces before stopping. Plus the stack, which is the only technical instruction and shapes the result more than it looks like it will.
 
 ### When the thing is a page rather than a program
@@ -1601,13 +1602,17 @@ Hard rules:
 
 > **Bias note:** Scores are self-assessed. Treat as directional indicators, not absolutes.
 
+### Target model profiles
+
+When the user names the model or family that will run the prompt (Anthropic, OpenAI, Google, xAI, Qwen, DeepSeek, Kimi, GLM, or a local model), read `references/runtime/model-profiles.md` and shape the emitted prompt for that family. Effort and thinking settings are API parameters: suggest them to the user outside the copyable prompt, never inside it. With no named target, emit the normal template unchanged.
+
 ### Emphasis calibration
 
 Generated prompts use plain imperative phrasing. Reserve capitalized emphasis (`MUST`, `NEVER`, `CRITICAL`) for safety-critical or protocol-critical boundaries such as privacy guarantees, destructive-action gates, runtime call contracts, and schema/version invariants. Current Anthropic/OpenAI guidance notes that aggressive emphasis can cause frontier models to over-comply, loop on tools, or overweight a local instruction beyond its intended importance.
 
 ### Context altitude and budget
 
-Context is a finite resource that degrades as it grows. Generated prompts should curate the minimal sufficient context at the right altitude: include facts that change the decision, prefer references or paths over pasted long material, and keep token budgets visible. More context is not automatically better when it buries the objective, constraints, or verification criteria.
+Context is a finite resource that degrades as it grows. Generated prompts should curate the minimal sufficient context at the right altitude: include facts that change the decision, prefer references or paths over pasted long material, and keep token budgets visible. Do not write a remaining-token budget into the prompt itself; on Claude Fable 5.2 a budget shown to the model changed how much it spent. More context is not automatically better when it buries the objective, constraints, or verification criteria.
 
 ---
 
@@ -2049,7 +2054,7 @@ Hermes users can install this skill by copying the directory to `Hermes skills d
 
 ## Grok CLI Support (Additive Section — Zero Impact on Claude, Codex, OpenClaw, Hermes)
 
-When the current toolset includes `spawn_subagent` together with at least two of `run_command`, `todo_write`, `ask_user_question`, you are executing under Grok CLI (xAI Grok 4.3+). A normal Grok session will usually also expose `read_file`, `search_replace`, and `write`.
+When the current toolset includes `spawn_subagent` together with at least two of `run_command`, `todo_write`, `ask_user_question`, you are executing under Grok CLI (xAI; current model Grok 4.7, CLI 4.3+). A normal Grok session will usually also expose `read_file`, `search_replace`, and `write`.
 
 **⚠️ Data egress — read before Repromptverse Option F on Grok.** Running Repromptverse on Grok CLI (Option F, below) executes `grok` in your project directory, handing its contents to xAI as model context (and, on an older or unverified binary, potentially bundling the **whole tracked repo + git history** — a confirmed earlier incident, turned off server-side 2026-07-13 and gone from the 2026-07-15 open-sourced code, but reversible and unverifiable; not stopped by `--sandbox`/`--yolo`). Before launching Option F while inside a git repo, warn the user once and get consent, or route the run to another runtime. Details and the required warning are in the "Data egress" section of `references/runtime/grok-cli-runtime.md`; full write-up at https://github.com/dorukardahan/headless-relay/blob/main/SECURITY.md. (The separate `Deliver via headless-relay` post-output step delegates to the headless-relay skill; the Grok isolation it relies on exists **only in headless-relay v2.0.0+** (v3.0.0 additionally runs Grok under a hermetic `env -i` with a clean `HOME`/temp `GROK_HOME` and cross-tool config scan off, so your global `~/.grok` rules do not leak into the delivery turn). This repo's documented relay minimum is v1.3.1+, fine for the other targets — but for the **Grok** delivery target specifically, an older relay would run Grok in your repo unprotected. If you cannot confirm headless-relay v2.0.0+, do not deliver to Grok. See the delivery hard-rules below.)
 

@@ -2,7 +2,7 @@
 
 Canonical reference for running Repromptverse on Grok CLI (xAI). Used by Phase 3 Option F (spawn_subagent in-session orchestration and shell-level `grok -p` parallelism).
 
-**Target:** Grok CLI 4.3+ (released April 2026 with stable `spawn_subagent`, `todo_write`, `ask_user_question`, headless `-p` mode, and sandbox profiles).
+**Target:** Grok CLI 4.3+ (the release that added stable `spawn_subagent`, `todo_write`, `ask_user_question`, headless `-p` mode, and sandbox profiles).
 
 ---
 
@@ -158,7 +158,7 @@ Agents: ✅ 3/5  ⏳ 1/5  🔄 1/5 (retry 1)
 
 Re-spawn only the failing agent with a delta prompt (Phase 4 of Repromptverse). Do not re-spawn the whole fleet.
 
-### Known gotchas (Grok 4.3 as of May 2026)
+### Known gotchas (recorded on Grok CLI 4.3, May 2026; current model is Grok 4.7)
 
 - Subagents are fully independent sessions. There is no built-in `SendMessage` equivalent between them mid-run. All coordination must go through the parent orchestrator or shared artifact files in `/tmp`.
 - `fork_context` copies history at spawn time. Later parent context is not automatically visible to already-running subagents.
@@ -258,7 +258,7 @@ All accessed 2026-05-15:
 - `~/.grok/docs/user-guide/10-hooks.md`
 - `~/.grok/docs/user-guide/17-sandbox.md`
 - Phase 1 Architecture Design Doc (`/tmp/grok-cli-support-design.md`)
-- Live Grok 4.3 tool surface and config system (April 2026 release)
+- Grok CLI 4.3 tool surface and config system as recorded in April 2026; the current model is [Grok 4.7](https://docs.grok.com/developers/models/grok-4.7)
 
 ---
 

@@ -31,6 +31,7 @@
     "references/runtime/evaluation-rubric.md",
     "references/runtime/grok-cli-runtime.md",
     "references/runtime/hermes-agent-runtime.md",
+    "references/runtime/model-profiles.md",
     "references/security-template.md",
     "references/swarm-template.md",
     "references/team-brief-template.md",

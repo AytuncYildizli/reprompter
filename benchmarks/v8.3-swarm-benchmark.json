@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-03-29T21:35:32.549Z",
+  "generatedAt": "2026-12-15T12:13:31.140Z",
   "fixtureCount": 9,
   "passCount": 9,
   "accuracy": 100,
@@ -134,35 +134,35 @@
     {
       "profile": "marketing-swarm",
       "template": "references/marketing-swarm-template.md",
-      "approxTokens": 898,
+      "approxTokens": 1025,
       "contractCoverage": 100,
       "proxyQuality": 10
     },
     {
       "profile": "engineering-swarm",
       "template": "references/engineering-swarm-template.md",
-      "approxTokens": 964,
+      "approxTokens": 1091,
       "contractCoverage": 100,
       "proxyQuality": 10
     },
     {
       "profile": "ops-swarm",
       "template": "references/ops-swarm-template.md",
-      "approxTokens": 959,
+      "approxTokens": 1086,
       "contractCoverage": 100,
       "proxyQuality": 10
     },
     {
       "profile": "research-swarm",
       "template": "references/research-swarm-template.md",
-      "approxTokens": 947,
+      "approxTokens": 1075,
       "contractCoverage": 100,
       "proxyQuality": 10
     },
     {
       "profile": "repromptverse",
       "template": "references/repromptverse-template.md",
-      "approxTokens": 843,
+      "approxTokens": 978,
       "contractCoverage": 100,
       "proxyQuality": 8
     }

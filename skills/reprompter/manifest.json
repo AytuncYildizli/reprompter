@@ -10,15 +10,15 @@
   },
   "source": {
     "root_skill": "SKILL.md",
-    "root_skill_sha256": "0b7ae52d5f1484cbe57837380ca9c5d388f843c8ee515de8a8d4dfa4306de0f2",
+    "root_skill_sha256": "7898ee52eed2a874eeb47f655cc1838b2b401d4fcf25aa9a925c601f5d49bcbf",
     "sanitizer": "scripts/hermes-sanitizer.json",
-    "sanitizer_sha256": "38ce7e03cfb6a3dd6d334b1a52decddf7c655751243a5ed4e53556abe4050b32"
+    "sanitizer_sha256": "c8fcfce24ebf6ac3ecf4c8c92d282026698a23977a196e024dd3c4eccc351039"
   },
   "files": [
     {
       "path": "SKILL.md",
-      "source_sha256": "0b7ae52d5f1484cbe57837380ca9c5d388f843c8ee515de8a8d4dfa4306de0f2",
-      "generated_sha256": "0797375e9355c017291a64fac4b7b9f22cd5eabda38c9f0deed8e637e05b8c0c"
+      "source_sha256": "7898ee52eed2a874eeb47f655cc1838b2b401d4fcf25aa9a925c601f5d49bcbf",
+      "generated_sha256": "b4997d54548e245516dc72ce310f907c7aaf3a753f03ca3bd2c65f3edd890db8"
     },
     {
       "path": "references/api-template.md",
@@ -62,8 +62,8 @@
     },
     {
       "path": "references/oneshot-template.md",
-      "source_sha256": "b3708c1958612c8080755197096a109fea0de83eb8dae65e1f959a51601ed3e1",
-      "generated_sha256": "b3708c1958612c8080755197096a109fea0de83eb8dae65e1f959a51601ed3e1"
+      "source_sha256": "88ac7dd266abe3f265b9081f18c4daee5f38fbce5250ebf3615a56d14c1bee70",
+      "generated_sha256": "88ac7dd266abe3f265b9081f18c4daee5f38fbce5250ebf3615a56d14c1bee70"
     },
     {
       "path": "references/ops-swarm-template.md",
@@ -132,13 +132,18 @@
     },
     {
       "path": "references/runtime/grok-cli-runtime.md",
-      "source_sha256": "16f316f2e8116f5d160e2bbf9c0c18dc5a7d44097c29d037dc3e497db39df69c",
-      "generated_sha256": "3fdefef9089e34e9e8ef54126631997b219eae75b6716b130629c1a3a40c3577"
+      "source_sha256": "93f0136c9138a1018ff777ced60be075bba1f8f010f22f776761b8759bf16282",
+      "generated_sha256": "a782b088ff9d57a184c755218b3574129272a359a5d0f854ab35b1039cdb8493"
     },
     {
       "path": "references/runtime/hermes-agent-runtime.md",
       "source_sha256": "287b50171ba063e0b46743859bf39692425f5f9cfbe0d595ad18cebf570577fc",
       "generated_sha256": "092ccde6766468619790551104aaa8940ee116512b6e1db30edf7dd077f9651f"
+    },
+    {
+      "path": "references/runtime/model-profiles.md",
+      "source_sha256": "9c71c898c86a9d0f7f1e935e24cc53d2c234736d6c02dd1c783a42cf0ff27c8d",
+      "generated_sha256": "9c71c898c86a9d0f7f1e935e24cc53d2c234736d6c02dd1c783a42cf0ff27c8d"
     },
     {
       "path": "references/security-template.md",

@@ -8,9 +8,9 @@
 
 **Your prompt sucks. Let's fix that.**
 
-[![Version](https://img.shields.io/badge/version-13.3.1-0969da)](https://github.com/aytuncyildizli/reprompter/releases)
+[![Version](https://img.shields.io/badge/version-13.4.0-0969da)](https://github.com/aytuncyildizli/reprompter/releases)
 [![License](https://img.shields.io/github/license/aytuncyildizli/reprompter?color=2da44e)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-344%20passing-2da44e)](#testing)
+[![Tests](https://img.shields.io/badge/tests-356%20passing-2da44e)](#testing)
 [![Stars](https://img.shields.io/github/stars/aytuncyildizli/reprompter?style=flat&color=f0883e)](https://github.com/aytuncyildizli/reprompter/stargazers)
 
 > **What's new (v13 — RePrompter v2):** two intents (improve my prompt / build this whole thing), specifiability routing, One-Shot build prompts, team execution seeded from a build brief — [digest](https://github.com/AytuncYildizli/reprompter/issues/74)
@@ -21,6 +21,25 @@ RePrompter is a prompt engineering skill for AI coding agents. It takes rough, l
 <p align="center">
   <img src="assets/demo.gif" alt="RePrompter demo — rough prompt to structured output in 15 seconds" width="720">
 </p>
+
+---
+
+## Current models (Dec 2026)
+
+When you name the model that will run the prompt, RePrompter shapes it with that family's official guidance: `references/runtime/model-profiles.md`. Effort and thinking are API settings, so they are suggested outside the prompt, never written into it.
+
+| Family | Current models (API id) | Effort / thinking control | Guide |
+|---|---|---|---|
+| Anthropic | Claude Fable 5.2 (`claude-fable-5-2`), Opus 5.5, Sonnet 5.5, Haiku 5.5 | `effort` low to max; Fable 5.2 default `high` | [Prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) |
+| OpenAI | GPT-6.3 Astra (`gpt-6.3-astra`), GPT-6.2 Sol, GPT-6 Luna | reasoning effort low to max | [Using GPT-6.3](https://developers.openai.com/api/docs/guides/latest-model) |
+| Google | Gemini 4 Carbon (`gemini-4-carbon`), Neon, Hydrogen; Gemini 3.8 Flash | `thinking_level` | [Gemini thinking](https://ai.google.dev/gemini-api/docs/thinking) |
+| xAI | Grok 4.7 (`grok-4.7`) | `reasoning_effort` low, medium, high, xhigh | [Grok 4.7](https://docs.grok.com/developers/models/grok-4.7) |
+| Qwen | Qwen4-Max (`qwen4-max`), Qwen4-35B-A3B open weight (`qwen4` on Ollama) | `enable_thinking`, `reasoning_effort` | [Thinking](https://docs.qwencloud.com/developer-guides/text-generation/thinking) |
+| DeepSeek | DeepSeek-V4.1-Flash (`deepseek-flash`), DeepSeek-V4-Pro | `thinking` toggle, `reasoning_effort` low, high, max | [Thinking Mode](https://api-docs.deepseek.com/guides/thinking_mode/) |
+| Kimi | Kimi K3.1 Pro (`kimi-k3.1-pro`) | hybrid thinking, on by default | [Prompt best practices](https://platform.kimi.ai/docs/guide/prompt-best-practice) |
+| GLM | GLM-5.4 (`glm-5.4`) | thinking forced on, `reasoning_effort` low, high, max | [GLM-5.4](https://docs.z.ai/guides/llm/glm-5.4) |
+
+Gemini 4 Argon was deprecated on 15 Dec 2026 and routes to Gemini 4 Carbon. Claude Mythos 5.2 matches Fable 5.2 but is limited to verified organizations.
 
 ---
 
@@ -401,37 +420,38 @@ You can inspect the local files, delete them anytime, and kill the gate log with
 ## Testing
 
 ```bash
-npm run check    # 344 tests + 4 benchmarks
+npm run check    # 356 tests + 4 benchmarks
 npm run test:reverse-engineer  # individual suite example
 ```
 
 | Suite | Tests |
 |-------|------:|
-| Intent router | 25 |
+| Intent router | 27 |
 | Reverse engineer | 43 |
 | Outcome collector | 43 |
+| No CoT scaffolding | 3 |
 | Strategy learner | 36 |
 | Recipe fingerprint | 14 |
 | Repromptverse runtime | 9 |
-| Capability policy | 7 |
+| Capability policy | 9 |
 | Pattern selector | 10 |
 | Runtime adapter | 5 |
 | Flywheel E2E | 5 |
 | Flywheel sync | 5 |
-| Context builder | 3 |
+| Context builder | 4 |
 | Artifact evaluator | 4 |
 | Goal command | 11 |
 | Workflow command | 20 |
 | Version check | 21 |
-| Prompt gate | 34 |
-| Stop gate | 10 |
+| Prompt gate | 35 |
+| Stop gate | 11 |
 | Run supervisor | 10 |
-| Hermes package | 8 |
+| Hermes package | 9 |
 | Claude Code plugin package | 10 |
 | Telemetry schema/store | 6 |
 | Observability report | 2 |
 | Observability contract | 3 |
-| **Total** | **344** |
+| **Total** | **356** |
 
 All benchmarks at 100%: swarm routing (9/9), real-world routing (64/64), artifacts (84/84), flywheel (13/13), provider (9/9).
 
