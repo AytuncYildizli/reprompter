@@ -10,7 +10,7 @@
 
 [![Version](https://img.shields.io/badge/version-13.5.0-0969da)](https://github.com/aytuncyildizli/reprompter/releases)
 [![License](https://img.shields.io/github/license/aytuncyildizli/reprompter?color=2da44e)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-356%20passing-2da44e)](#testing)
+[![Tests](https://img.shields.io/badge/tests-318%20passing-2da44e)](#testing)
 [![Stars](https://img.shields.io/github/stars/aytuncyildizli/reprompter?style=flat&color=f0883e)](https://github.com/aytuncyildizli/reprompter/stargazers)
 
 > **What's new (v13 — RePrompter v2):** two intents (improve my prompt / build this whole thing), specifiability routing, One-Shot build prompts, team execution seeded from a build brief — [digest](https://github.com/AytuncYildizli/reprompter/issues/74)
@@ -417,7 +417,7 @@ You can inspect the local files and delete them anytime.
 ## Testing
 
 ```bash
-npm run check    # 356 tests + 4 benchmarks
+npm run check    # 318 tests + 4 benchmarks
 npm run test:reverse-engineer  # individual suite example
 ```
 
@@ -440,11 +440,10 @@ npm run test:reverse-engineer  # individual suite example
 | Goal command | 11 |
 | Workflow command | 20 |
 | Version check | 21 |
-| Prompt gate | 35 |
-| Stop gate | 11 |
+| Model routing | 10 |
 | Run supervisor | 10 |
 | Hermes package | 9 |
-| Claude Code plugin package | 10 |
+| Claude Code plugin package | 9 |
 | Telemetry schema/store | 6 |
 | Observability report | 2 |
 | Observability contract | 3 |
