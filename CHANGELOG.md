@@ -1,3 +1,10 @@
+## v14.0.5 (2026-12-15) — One-Shot prefix and --models validation
+
+- `one-shot:` starts the One-Shot lane even without a space after the colon (`one-shot:build ...`).
+- `/oneshot` starts the One-Shot lane only when followed by whitespace or the end of the message; `/oneshot/config.json` does not.
+- `--models` trims each entry before validation and rejects flag-looking or empty entries.
+- SKILL.md says the One-Shot trigger list is illustrative and the router also accepts aliases.
+
 ## v14.0.4 (2026-12-15) — Routing hardening
 
 - The One-Shot lane triggers only when the message starts with a trigger phrase, `/oneshot`, or `one-shot:`. A trigger phrase later in the message (quoted, explained, or mid-sentence) stays in Improve. Quote scanning is removed.

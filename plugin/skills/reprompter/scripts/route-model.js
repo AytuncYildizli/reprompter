@@ -215,12 +215,13 @@ function parseArgs(argv) {
   // --task-file <path>: read the task from a file instead of argv or stdin.
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--models") {
-      const value = argv[i + 1];
-      if (!value || value.startsWith("--") || !value.split(",").some((s) => s.trim())) {
+      const entries = (argv[i + 1] || "").split(",").map((s) => s.trim());
+      if (!entries.some(Boolean) || entries.some((s) => s.startsWith("--"))) {
         console.error("--models needs a comma-separated list");
         process.exit(2);
       }
-      opts.models = argv[++i].split(",").map((s) => s.trim()).filter(Boolean);
+      i++;
+      opts.models = entries.filter(Boolean);
     }
     else if (argv[i] === "--host") opts.host = argv[++i];
     else if (argv[i] === "--json") opts.json = true;

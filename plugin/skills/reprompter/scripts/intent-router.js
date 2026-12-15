@@ -34,8 +34,9 @@ function normalize(input) {
 // "one-shot:". A trigger anywhere else (quoted, explained, mid-sentence) stays
 // in single mode. No quote scanning.
 function startsWithTrigger(text) {
-  const prefix = ["/oneshot", "one-shot:"].find((p) => text.startsWith(p) && !/[a-z0-9]/.test(text[p.length] || " "));
-  if (prefix) return prefix;
+  // "one-shot:" is delimited by its colon; "/oneshot" must end or be followed by whitespace.
+  if (text.startsWith("one-shot:")) return "one-shot:";
+  if (text === "/oneshot" || text.startsWith("/oneshot ")) return "/oneshot";
   return ONESHOT_LANE_TRIGGERS.find((trigger) =>
     text.startsWith(trigger) && !/[a-z0-9]/.test(text[trigger.length] || " "));
 }

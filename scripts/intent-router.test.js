@@ -74,3 +74,10 @@ test("routing stays fast on long input", () => {
   routeIntent(big);
   assert.ok(Date.now() - start < 2000);
 });
+
+test("one-shot: needs no space, /oneshot needs whitespace or end", () => {
+  assert.equal(routeIntent("one-shot:build a landing page").mode, "oneshot");
+  assert.equal(routeIntent("/oneshot").mode, "oneshot");
+  assert.equal(routeIntent("/oneshot a landing page").mode, "oneshot");
+  assert.equal(routeIntent("/oneshot/config.json needs a comment").mode, "single");
+});
