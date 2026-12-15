@@ -217,3 +217,27 @@ test("--models trims entries before rejecting flag-looking ones", () => {
   const ok = spawnSync(process.execPath, [cli, "--models", " openai/gpt-6-luna , "], { encoding: "utf8", input: "fix" });
   assert.equal(ok.status, 0);
 });
+
+test("log summarization with a local host recommends the local host", () => {
+  const avail = detectModels({ host: "local/qwen4:35b", run: machine(["claude", "codex"]) });
+  const q = interviewOptions("summarize these logs and find the root cause", avail);
+  assert.equal(q.options[0].id, "local/qwen4:35b");
+  assert.equal(q.pick.taskType, "cheap/bulk");
+});
+
+test("a plain bug fix is not high effort; a complex one stays high", () => {
+  assert.equal(pick("fix bug").effort.value, "medium");
+  assert.equal(pick("fix the bug where login sometimes fails intermittently").effort.value, "high");
+  assert.equal(pick("implement a new endpoint with tests and migrate the callers").effort.value, "high");
+});
+
+test("a local host without ollama gets a note, and no note when ollama is found", () => {
+  const cli = path.join(__dirname, "route-model.js");
+  const run = (host) => spawnSync(process.execPath, [cli, "--host", host, "fix bug"], {
+    encoding: "utf8", env: { ...process.env, PATH: "/nonexistent" },
+  });
+  const local = run("local/qwen4:35b");
+  assert.equal(local.status, 0);
+  assert.match(local.stdout, /no local runtime \(ollama\) detected/);
+  assert.doesNotMatch(run("claude-fable-5-2").stdout, /no local runtime/);
+});

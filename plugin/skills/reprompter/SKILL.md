@@ -11,10 +11,10 @@ compatibility: |
   `/goal` preflight mode works on Codex CLI (any version exposing the `goals` feature), Claude Code CLI v2.1.139+, and Hermes Agent; all three runtimes accept the same `/goal <objective>` shape. Disabled on Claude surfaces without `/goal` support, OpenClaw, and Grok CLI.
 metadata:
   author: AytuncYildizli
-  version: 14.0.5
+  version: 14.0.6
 ---
 
-# RePrompter v14.0.5
+# RePrompter v14.0.6
 
 > **Your prompt sucks. Let's fix that.** Two intents: improve my prompt, or build this whole thing. Improve turns a rough prompt into a scored structured prompt (or a `/goal` command); Build writes one prompt that builds a whole app, game, or site. If you have more than one model, the interview asks which one will run the prompt.
 
@@ -378,7 +378,7 @@ Auto-detect tech stack from current working directory ONLY:
 
 ## Intent: Build (One-Shot)
 
-For "one-shot this", "one-shot a X", "tek promptla", "tek seferde", "vibe a game", "build me a whole app/game/site" — the user wants **the whole thing built**, not a prompt they will hand to themselves. It emits one build prompt. The One-Shot lane applies only when the message starts with one of these trigger phrases (the list is illustrative; the intent router also accepts aliases such as `one shot this`, `one-shot prompt`, `tek prompt ile`, `vibe code a`), with `/oneshot`, or with `one-shot:`; a trigger phrase that appears later in the message (quoted, explained, or mid-sentence) stays in Improve.
+For "one-shot this", "one-shot a X", "tek promptla", "tek seferde", "vibe a game", "build me a whole app/game/site" — the user wants **the whole thing built**, not a prompt they will hand to themselves. It emits one build prompt. The One-Shot lane applies only when the message starts with one of these trigger phrases (the list is illustrative; the intent router also accepts aliases such as `one shot this`, `one-shot prompt`, `tek prompt ile`, `vibe code a`), with `/oneshot` (followed by whitespace or the end of the message), or with `one-shot:`; a trigger phrase that appears later in the message (quoted, explained, or mid-sentence) stays in Improve.
 
 Full template, interview, bracket-filling rules, and worked example: `references/oneshot-template.md`. Read it when this intent triggers.
 

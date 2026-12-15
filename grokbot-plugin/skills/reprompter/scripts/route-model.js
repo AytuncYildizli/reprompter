@@ -25,7 +25,7 @@ const FAMILIES = {
 
 // First matching rule wins; order matters.
 const TASK_TYPES = [
-  { type: "cheap/bulk", re: /\b(bulk|batch|classif(y|ication)|label(l?ing)?|extract (fields|entities)|translat(e|ion)|summari[sz]e (many|all|each)|for each (row|item|record)|csv|thousands? of)\b/i,
+  { type: "cheap/bulk", re: /\b(bulk|batch|classif(y|ication)|label(l?ing)?|extract (fields|entities)|translat(e|ion)|summari[sz]|\blogs?\b|triage|for each (row|item|record)|csv|thousands? of)\b/i,
     reason: "cheap/bulk: a local or low-cost model at low effort is enough" },
   { type: "quick edit", re: /\b(rename|typo|reword|one[- ]liner|small (fix|change|edit)|quick (fix|edit)|tweak|fix (the )?(lint|formatting)|bump)\b/i,
     reason: "quick edit: a fast model at low effort; deep reasoning adds latency, not quality" },
@@ -118,7 +118,7 @@ function detectModels({ host, run = defaultRun } = {}) {
   if (ollama) {
     for (const line of ollama.split("\n").slice(1)) {
       const name = line.trim().split(/\s+/)[0];
-      if (name) add(normalizeModel({ id: "local/" + name, local: true }));
+      if (name) add(normalizeModel({ id: "local/" + name, local: true, via: "ollama" }));
     }
   }
   return found;
@@ -127,7 +127,8 @@ function detectModels({ host, run = defaultRun } = {}) {
 // Options for the interview question: recommended first, then the rest.
 function interviewOptions(text, available) {
   const models = available && available.length ? available.map(normalizeModel) : CATALOG_DEFAULTS();
-  const pick = route(text, models);
+  const host0 = models.find((m) => m.host);
+  const pick = route(text, models, host0 && host0.id);
   // At most 5 options: the recommended pick first, then the strongest other models,
   // one per family. The user can always type a model that is not listed.
   const score = (m) => (DEFAULT_MODEL_CATALOG.find((c) => matches(m, c.id)) || { reasoning: 0 }).reasoning;
@@ -176,10 +177,26 @@ function matches(model, pref) {
   return model.id === pref || bare(model.id) === bare(pref);
 }
 
-function route(text, models) {
+// A plain bug fix without a complexity signal does not need high effort.
+const COMPLEX = /\b(intermittent|race|deadlock|flaky|sometimes|across|architecture|security|performance|memory leak|production|bazen)\b|multi[- ]file/i;
+const isSimpleFix = (text) => /\b(fix|düzelt)\b/i.test(text) && /\bbugs?\b/i.test(text) && !COMPLEX.test(text);
+
+function route(text, models, host) {
   if (!models || !models.length) models = CATALOG_DEFAULTS();
   models = models.map(normalizeModel);
-  const task = classifyTask(text || "");
+  text = text || "";
+  const task = classifyTask(text);
+  const hostModel = host && normalizeModel({ id: host });
+  if (hostModel && hostModel.local && task.type === "cheap/bulk") {
+    return {
+      taskType: task.type,
+      model: hostModel.id,
+      family: hostModel.family,
+      effort: effortFor(hostModel, EFFORT[task.type]),
+      reason: "cheap/bulk: runs on your local host model, so no API cost",
+      profile: "references/runtime/model-profiles.md#" + (Object.hasOwn(PROFILE_ANCHORS, hostModel.family) ? PROFILE_ANCHORS[hostModel.family] : "rules-for-every-current-model"),
+    };
+  }
   const prefs = PREFERENCE[task.type];
   let chosen = null;
   for (const pref of prefs) {
@@ -197,7 +214,9 @@ function route(text, models) {
   if (task.type === "cheap/bulk" && (chosen.local || chosen.family === "local")) {
     reason = "cheap/bulk: runs on your local model, so no API cost";
   }
-  const effort = effortFor(chosen, EFFORT[task.type]);
+  const simpleFix = task.type === "agentic coding" && isSimpleFix(text);
+  if (simpleFix) reason = "agentic coding: a plain bug fix, so medium effort is enough";
+  const effort = effortFor(chosen, simpleFix ? "medium" : EFFORT[task.type]);
   return {
     taskType: task.type,
     model: chosen.id,
@@ -253,6 +272,10 @@ if (require.main === module) {
     console.log(q.other);
     console.log("Why: " + p.reason);
     console.log("Profile: " + p.profile);
+    const hostLocal = opts.host && normalizeModel({ id: opts.host }).local;
+    if (hostLocal && !available.some((m) => m.via === "ollama")) {
+      console.log("Note: no local runtime (ollama) detected; the local host model is listed but was not verified.");
+    }
   };
   if (opts.taskFile) {
     // Read-only: the caller owns the file and cleans it up.

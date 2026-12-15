@@ -1,8 +1,16 @@
+## v14.0.6 (2026-12-15) — Local routing and small fixes
+
+- The router treats summarize, logs, and triage as cheap/bulk, so "summarize these logs and find the root cause" is no longer reasoning-heavy. When the host is a local model and the task is cheap/bulk, the local host is recommended first.
+- A plain bug fix ("fix bug") gets medium effort instead of high, unless the task has a complexity signal such as intermittent, race, or across files.
+- The local-model profile asks for grouped and counted repeated errors and an "Open questions / unverified" section on log or analysis tasks.
+- When the host is local and no Ollama runtime is detected, the router prints a one-line note and still succeeds.
+- SKILL.md says `/oneshot` must be followed by whitespace or the end of the message. The v14.0.5 CHANGELOG wording for `--models` is corrected.
+
 ## v14.0.5 (2026-12-15) — One-Shot prefix and --models validation
 
 - `one-shot:` starts the One-Shot lane even without a space after the colon (`one-shot:build ...`).
 - `/oneshot` starts the One-Shot lane only when followed by whitespace or the end of the message; `/oneshot/config.json` does not.
-- `--models` trims each entry before validation and rejects flag-looking or empty entries.
+- `--models` trims each entry before validation, ignores empty entries, and rejects a flag-looking entry or a list with no entries left.
 - SKILL.md says the One-Shot trigger list is illustrative and the router also accepts aliases.
 
 ## v14.0.4 (2026-12-15) — Routing hardening
