@@ -10,7 +10,7 @@
 
 [![Version](https://img.shields.io/badge/version-13.5.0-0969da)](https://github.com/aytuncyildizli/reprompter/releases)
 [![License](https://img.shields.io/github/license/aytuncyildizli/reprompter?color=2da44e)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-318%20passing-2da44e)](#testing)
+[![Tests](https://img.shields.io/badge/tests-320%20passing-2da44e)](#testing)
 [![Stars](https://img.shields.io/github/stars/aytuncyildizli/reprompter?style=flat&color=f0883e)](https://github.com/aytuncyildizli/reprompter/stargazers)
 
 > **What's new (v13 — RePrompter v2):** two intents (improve my prompt / build this whole thing), specifiability routing, One-Shot build prompts, team execution seeded from a build brief — [digest](https://github.com/AytuncYildizli/reprompter/issues/74)
@@ -27,6 +27,8 @@ RePrompter is a prompt engineering skill for AI coding agents. It takes rough, l
 ## Current models (Dec 2026)
 
 When you name the model that will run the prompt, RePrompter shapes it with that family's official guidance: `references/runtime/model-profiles.md`. Effort and thinking are API settings, so they are suggested outside the prompt, never written into it.
+
+If you don't name a model, the interview asks **"Which model will run this?"** once per session. The options are the host model plus models found on your machine (installed CLIs such as `claude`, `codex`, `gemini`, `grok`, and models from `ollama list`), with the router's pick for the task type marked Recommended. No config file is needed.
 
 | Family | Current models (API id) | Effort / thinking control | Guide |
 |---|---|---|---|
@@ -417,7 +419,7 @@ You can inspect the local files and delete them anytime.
 ## Testing
 
 ```bash
-npm run check    # 318 tests + 4 benchmarks
+npm run check    # 320 tests + 4 benchmarks
 npm run test:reverse-engineer  # individual suite example
 ```
 
@@ -440,14 +442,14 @@ npm run test:reverse-engineer  # individual suite example
 | Goal command | 11 |
 | Workflow command | 20 |
 | Version check | 21 |
-| Model routing | 10 |
+| Model routing | 12 |
 | Run supervisor | 10 |
 | Hermes package | 9 |
 | Claude Code plugin package | 9 |
 | Telemetry schema/store | 6 |
 | Observability report | 2 |
 | Observability contract | 3 |
-| **Total** | **318** |
+| **Total** | **320** |
 
 All benchmarks at 100%: swarm routing (9/9), real-world routing (64/64), artifacts (84/84), flywheel (13/13), provider (9/9).
 

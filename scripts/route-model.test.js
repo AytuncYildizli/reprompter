@@ -1,19 +1,19 @@
 "use strict";
 
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const os = require("node:os");
-const path = require("node:path");
 const test = require("node:test");
-const { route, loadModels, normalizeModel } = require("./route-model");
+const { route, detectModels, interviewOptions, normalizeModel } = require("./route-model");
+const { DEFAULT_MODEL_CATALOG } = require("./capability-policy");
 
-const catalog = loadModels({ configPath: path.join(os.tmpdir(), "reprompter-no-such-config.json") });
+const catalog = DEFAULT_MODEL_CATALOG.map((m) => normalizeModel({ id: m.id }));
 const pick = (text, ids) => route(text, ids ? ids.map(normalizeModel) : catalog);
 
-test("defaults to the catalog when no config exists", () => {
-  assert.ok(catalog.length >= 13);
-  assert.ok(catalog.some((m) => m.id === "anthropic/claude-fable-5-2"));
-});
+// Fake machine: installed CLIs and optional ollama output. No real CLIs needed.
+const machine = (clis, ollama) => (cmd, args) => {
+  if (cmd === "ollama") return ollama === undefined ? null : ollama;
+  const cli = args[1].replace("command -v ", "");
+  return clis.includes(cli) ? "/usr/bin/" + cli : null;
+};
 
 test("agentic coding picks the strongest coding model at high effort", () => {
   const r = pick("implement a new endpoint with tests and migrate the callers");
@@ -36,7 +36,7 @@ test("long-context prefers a long-context model", () => {
   assert.deepEqual(r.effort, { setting: "thinking_level", value: "high" });
 });
 
-test("cheap/bulk goes to a declared local model", () => {
+test("cheap/bulk goes to an available local model", () => {
   const r = pick("classify 5000 tickets in bulk", ["openai/gpt-6-luna", "local/qwen4"]);
   assert.equal(r.model, "local/qwen4");
   assert.match(r.reason, /local/);
@@ -49,28 +49,54 @@ test("cheap/bulk without a local model uses a low-cost hosted model", () => {
   assert.equal(r.model, "openai/gpt-6-luna");
 });
 
-test("respects the user's declared models and maps effort to the family", () => {
+test("respects the available models and maps effort to the family", () => {
   const r = pick("prove the lemma", ["glm-5.4", "gemini-3.8-flash"]);
   assert.equal(r.model, "glm-5.4");
   assert.deepEqual(r.effort, { setting: "reasoning_effort", value: "high" });
 });
 
-test("falls back to the strongest declared model with an explicit reason", () => {
+test("falls back to the strongest available model with an explicit reason", () => {
   const r = pick("implement the feature", ["deepseek/deepseek-flash"]);
   assert.equal(r.model, "deepseek/deepseek-flash");
   assert.match(r.reason, /no preferred model/);
 });
 
-test("reads reprompter.models.json shapes", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "reprompter-route-"));
-  const file = path.join(dir, "reprompter.models.json");
-  fs.writeFileSync(file, JSON.stringify({ models: [{ id: "qwen4", local: true }, "gpt-6.3-astra"] }));
-  const models = loadModels({ configPath: file });
-  assert.deepEqual(models.map((m) => m.family), ["local", "openai"]);
+test("is deterministic", () => {
+  assert.deepEqual(pick("debug the failing test"), pick("debug the failing test"));
 });
 
-test("is deterministic", () => {
-  const a = pick("debug the failing test");
-  const b = pick("debug the failing test");
-  assert.deepEqual(a, b);
+test("detects installed CLIs, ollama models, and the host model", () => {
+  const found = detectModels({
+    host: "claude-fable-5-2",
+    run: machine(["codex", "kimi"], "NAME ID SIZE MODIFIED\nqwen4:latest abc 1 GB now\nglm-5.4:q4 def 2 GB now\n"),
+  });
+  assert.deepEqual(found.map((m) => m.id), [
+    "claude-fable-5-2",
+    "openai/gpt-6.3-astra",
+    "moonshot/kimi-k3.1-pro",
+    "local/qwen4:latest",
+    "local/glm-5.4:q4",
+  ]);
+  assert.equal(found[0].host, true);
+  assert.ok(found.slice(3).every((m) => m.local));
+});
+
+test("detection returns nothing when no CLI or host is present", () => {
+  assert.deepEqual(detectModels({ run: machine([]) }), []);
+});
+
+test("interview options put the router's pick first and marked Recommended", () => {
+  const q = interviewOptions("implement a new endpoint", detectModels({ host: "gemini-3.8-flash", run: machine(["claude", "codex"]) }));
+  assert.equal(q.question, "Which model will run this?");
+  assert.equal(q.options[0].id, q.pick.model);
+  assert.equal(q.options.filter((o) => o.recommended).length, 1);
+  assert.equal(q.options[0].recommended, true);
+  assert.equal(q.detected, true);
+});
+
+test("interview offers catalog defaults when nothing is detected", () => {
+  const q = interviewOptions("rename the README heading", []);
+  assert.equal(q.detected, false);
+  assert.equal(q.options.length, catalog.length);
+  assert.equal(q.options[0].id, "anthropic/claude-sonnet-5-5");
 });

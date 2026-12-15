@@ -8,7 +8,7 @@
 
 ### Added
 
-- **Model routing.** `scripts/route-model.js` recommends which of the user's models runs a prompt and at what effort, with a one-line reason by task type: agentic coding, long-context, quick edit, reasoning-heavy, cheap/bulk (prefers a declared local model), or general. The user declares models once in `reprompter.models.json`; with no file it uses the built-in catalog. Deterministic rules, no network calls, no new dependencies. 10 tests.
+- **Model routing.** In the Smart Interview, RePrompter asks "Which model will run this?" unless the user already named a target model. The options are the host model plus models detected on the machine (`command -v` for installed CLIs, `ollama list` for local models; no network), or the catalog defaults if nothing is detected. `scripts/route-model.js` marks its pick first as Recommended, with an effort setting and a one-line reason by task type: agentic coding, long-context, quick edit, reasoning-heavy, cheap/bulk (prefers a local model), or general. The answer is remembered for the session and never written to a file. Deterministic rules, no new dependencies. 12 tests.
 
 ### Fixed
 

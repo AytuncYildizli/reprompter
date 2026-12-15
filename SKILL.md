@@ -426,7 +426,7 @@ After interview completes, immediately:
 2. Generate the full polished prompt
 3. Show quality score (before/after table) for spec-XML. Outcome-prose and design-loop prompts are delivered unscored.
 4. Ask if user wants to execute or copy
-5. If the user named the target model or family, apply `references/runtime/model-profiles.md` to the emitted prompt (no CoT scaffolding, outcome over procedure, delegation as expectation-setting); mention any API setting such as effort outside the copyable prompt.
+5. For the target model (named by the user, or chosen in the "Which model will run this?" question), apply `references/runtime/model-profiles.md` to the emitted prompt (no CoT scaffolding, outcome over procedure, delegation as expectation-setting); mention any API setting such as effort outside the copyable prompt.
 
 ```
 ❌ WRONG: Ask interview questions → stop
@@ -435,7 +435,7 @@ After interview completes, immediately:
 
 ### Interview questions
 
-Ask via `AskUserQuestion`. **Max 5 questions total.**
+Ask via `AskUserQuestion`. **Max 5 questions total**, plus the model question below when no target model is named.
 
 **Standard questions** (priority order — drop lower ones if task-specific questions are needed):
 1. Task type: Build Feature / Fix Bug / Refactor / Write Tests / API Work / UI / Design loop / Security / Docs / Content / Research / Multi-Agent
@@ -443,6 +443,7 @@ Ask via `AskUserQuestion`. **Max 5 questions total.**
 2. Execution mode: Single Agent / Team (Parallel) / Team (Sequential) / Let RePrompter decide
 3. Motivation: User-facing / Internal tooling / Bug fix / Exploration / Skip *(drop first if space needed)*
 4. Output format: XML Tags / Markdown / Plain Text / JSON *(drop first if space needed)*
+5. Which model will run this? Only when the user has not named a target model. Options are the detected models with the router's pick marked Recommended first. Asked once per session. See "Model routing (interview question)".
 
 **Task-specific questions** (required for compound prompts — replace lower-priority standard questions):
 - Extract keywords from prompt → generate relevant follow-up options
@@ -1606,9 +1607,14 @@ Hard rules:
 
 When the user names the model or family that will run the prompt (Anthropic, OpenAI, Google, xAI, Qwen, DeepSeek, Kimi, GLM, or a local model), read `references/runtime/model-profiles.md` and shape the emitted prompt for that family. Effort and thinking settings are API parameters: suggest them to the user outside the copyable prompt, never inside it. With no named target, emit the normal template unchanged.
 
-### Model routing (which model, what effort)
+### Model routing (interview question)
 
-When the user has more than one model available and has not named a target, recommend one. The user's models are declared once in `reprompter.models.json` in the project root (`{"models": ["openai/gpt-6-luna", {"id": "qwen4", "local": true}]}`, or a plain list); with no file, the built-in catalog of current models is used. Where the repo's `scripts/` helpers are installed, run `node scripts/route-model.js "<task>"`; otherwise apply the same table by hand: it returns the model, the effort/thinking setting, and a one-line reason by task type (agentic coding, long-context, quick edit, reasoning-heavy, cheap/bulk, which prefers a local model). Show the recommendation in one line above the output, shape the prompt with that model's profile from `references/runtime/model-profiles.md`, and keep the effort setting outside the copyable prompt. A model the user names always wins over routing.
+If the user already named the model or family that will run the prompt, skip this question and use that model. Otherwise, during the Smart Interview, ask one more question: **"Which model will run this?"**
+- **Options:** the host model plus models detected on the machine. Where `scripts/` helpers are installed, run `node scripts/route-model.js "<task>" --host <host model>`: it checks `command -v` for `claude`, `codex`, `gemini`, `agy`, `grok`, `kimi`, `opencode` and runs `ollama list` if Ollama is installed (no network). Without helpers, check the same commands yourself. If nothing is detected, offer the current models from `references/runtime/model-profiles.md`.
+- **Recommended first:** the router's pick for the task type (agentic coding, long-context, quick edit, reasoning-heavy, cheap/bulk, which prefers a local model), marked "(Recommended)" with its effort and a one-line reason. The user can pick any option.
+- **Remember the answer for the rest of the session** and do not ask again; do not write it to a file.
+- Shape the emitted prompt with the chosen model's profile from `references/runtime/model-profiles.md`, and keep effort settings outside the copyable prompt.
+- **Quick Mode** (no interview) and autonomous lanes do not ask; use the host model unless the user named a target.
 
 ### Emphasis calibration
 

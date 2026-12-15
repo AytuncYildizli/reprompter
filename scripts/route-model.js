@@ -2,10 +2,11 @@
 
 // Lightweight model routing: pick which of the user's models runs a prompt, at what
 // effort, with a one-line reason. Deterministic rules table; no network calls.
-// usage: node scripts/route-model.js "<task text>" [--models a,b] [--config path] [--json]
+// Also builds the interview question "Which model will run this?" from models detected
+// on the machine (best effort, no network).
+// usage: node scripts/route-model.js "<task text>" [--host <model>] [--models a,b] [--json]
 
-const fs = require("node:fs");
-const path = require("node:path");
+const { spawnSync } = require("node:child_process");
 const { DEFAULT_MODEL_CATALOG } = require("./capability-policy");
 
 // Effort names are per family; "default" means leave the model's own default.
@@ -68,7 +69,8 @@ function familyOf(id, local) {
   if (/deepseek/.test(s)) return "deepseek";
   if (/kimi/.test(s)) return "moonshot";
   if (/glm/.test(s)) return "zhipu";
-  return "local";
+  if (/llama|mistral|gemma|phi/.test(s)) return "local";
+  return "unknown";
 }
 
 function normalizeModel(entry) {
@@ -78,16 +80,50 @@ function normalizeModel(entry) {
   return m;
 }
 
-function loadModels({ models, configPath } = {}) {
-  if (models && models.length) return models.map(normalizeModel);
-  const file = configPath || path.resolve(process.cwd(), "reprompter.models.json");
-  if (fs.existsSync(file)) {
-    const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
-    const list = Array.isArray(parsed) ? parsed : parsed.models;
-    if (!Array.isArray(list) || list.length === 0) throw new Error(file + ": expected a non-empty \"models\" list");
-    return list.map(normalizeModel);
+const CATALOG_DEFAULTS = () => DEFAULT_MODEL_CATALOG.map((m) => normalizeModel({ id: m.id }));
+
+// CLI on PATH -> the model family it usually runs. opencode is multi-provider, so it is
+// only reported as present.
+const CLI_MODELS = {
+  claude: "anthropic/claude-sonnet-5-5",
+  codex: "openai/gpt-6.3-astra",
+  gemini: "google/gemini-4-carbon",
+  agy: "google/gemini-4-carbon",
+  grok: "xai/grok-4.7",
+  kimi: "moonshot/kimi-k3.1-pro",
+};
+
+function defaultRun(cmd, args) {
+  const r = spawnSync(cmd, args, { encoding: "utf8", timeout: 3000 });
+  return r.status === 0 ? r.stdout || "" : null;
+}
+
+// Best-effort local detection. run(cmd, args) returns stdout on success, null otherwise.
+function detectModels({ host, run = defaultRun } = {}) {
+  const found = [];
+  const add = (m) => { if (!found.some((f) => f.id === m.id)) found.push(m); };
+  if (host) add(normalizeModel({ id: host, host: true }));
+  for (const [cli, id] of Object.entries(CLI_MODELS)) {
+    if (run("sh", ["-c", "command -v " + cli]) !== null) add(normalizeModel({ id, via: cli }));
   }
-  return DEFAULT_MODEL_CATALOG.map((m) => normalizeModel({ id: m.id }));
+  if (run("sh", ["-c", "command -v opencode"]) !== null) add(normalizeModel({ id: "opencode", via: "opencode" }));
+  const ollama = run("ollama", ["list"]);
+  if (ollama) {
+    for (const line of ollama.split("\n").slice(1)) {
+      const name = line.trim().split(/\s+/)[0];
+      if (name) add(normalizeModel({ id: "local/" + name, local: true }));
+    }
+  }
+  return found;
+}
+
+// Options for the interview question: recommended first, then the rest.
+function interviewOptions(text, available) {
+  const models = available && available.length ? available.map(normalizeModel) : CATALOG_DEFAULTS();
+  const pick = route(text, models);
+  const options = models.map((m) => ({ id: m.id, recommended: m.id === pick.model }));
+  options.sort((a, b) => Number(b.recommended) - Number(a.recommended));
+  return { question: "Which model will run this?", options, pick, detected: Boolean(available && available.length) };
 }
 
 function classifyTask(text) {
@@ -95,7 +131,8 @@ function classifyTask(text) {
 }
 
 function effortFor(model, wanted) {
-  const fam = FAMILIES[model.family] || FAMILIES.local;
+  const fam = FAMILIES[model.family];
+  if (!fam) return { setting: "effort", value: "default" };
   if (wanted === "default") return { setting: fam.setting, value: "default" };
   if (fam.levels.includes(wanted)) return { setting: fam.setting, value: wanted };
   // Map onto the closest level the family offers.
@@ -127,7 +164,7 @@ function route(text, models) {
   if (!chosen) {
     const score = (m) => (DEFAULT_MODEL_CATALOG.find((c) => matches(m, c.id)) || { metrics: { reasoning: 0 } }).metrics.reasoning;
     chosen = [...models].sort((a, b) => score(b) - score(a))[0];
-    reason = task.type + ": no preferred model is available; using the strongest declared model";
+    reason = task.type + ": no preferred model is available; using the strongest available model";
   }
   if (task.type === "cheap/bulk" && (chosen.local || chosen.family === "local")) {
     reason = "cheap/bulk: runs on your local model, so no API cost";
@@ -143,28 +180,33 @@ function route(text, models) {
   };
 }
 
+module.exports = { route, classifyTask, detectModels, interviewOptions, normalizeModel, effortFor };
+
 function parseArgs(argv) {
   const opts = { text: [] };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--models") opts.models = argv[++i].split(",").map((s) => s.trim()).filter(Boolean);
-    else if (argv[i] === "--config") opts.configPath = argv[++i];
+    else if (argv[i] === "--host") opts.host = argv[++i];
     else if (argv[i] === "--json") opts.json = true;
     else opts.text.push(argv[i]);
   }
   return opts;
 }
 
-module.exports = { route, classifyTask, loadModels, normalizeModel, effortFor };
-
 if (require.main === module) {
   const opts = parseArgs(process.argv.slice(2));
   const run = (text) => {
-    const r = route(text, loadModels(opts));
-    if (opts.json) return console.log(JSON.stringify(r, null, 2));
-    const e = r.effort.value === "default" ? r.effort.setting + "=default" : r.effort.setting + "=" + r.effort.value;
-    console.log("Run on: " + r.model + " (" + e + ")");
-    console.log("Why: " + r.reason);
-    console.log("Profile: " + r.profile);
+    const available = opts.models && opts.models.length
+      ? opts.models.map(normalizeModel)
+      : detectModels({ host: opts.host });
+    const q = interviewOptions(text, available);
+    if (opts.json) return console.log(JSON.stringify(q, null, 2));
+    const p = q.pick;
+    const e = p.effort.value === "default" ? p.effort.setting + "=default" : p.effort.setting + "=" + p.effort.value;
+    console.log(q.question + (q.detected ? "" : " (nothing detected; catalog defaults)"));
+    for (const o of q.options) console.log("- " + o.id + (o.recommended ? " (Recommended, " + e + ")" : ""));
+    console.log("Why: " + p.reason);
+    console.log("Profile: " + p.profile);
   };
   if (opts.text.length) run(opts.text.join(" "));
   else {
