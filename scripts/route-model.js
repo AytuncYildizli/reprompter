@@ -64,7 +64,7 @@ function familyOf(id, local) {
   if (Object.hasOwn(FAMILIES, provider)) return provider;
   const s = id.toLowerCase();
   if (/claude/.test(s)) return "anthropic";
-  if (/gpt|^o\d/.test(s)) return "openai";
+  if (/(^|[^a-z])gpt(?!q)|^o\d/.test(s)) return "openai";
   if (/gemini/.test(s)) return "google";
   if (/grok/.test(s)) return "xai";
   if (/qwen/.test(s)) return "qwen";

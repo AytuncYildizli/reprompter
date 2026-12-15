@@ -139,3 +139,8 @@ test("a non-string family is ignored", () => {
   const r = route("classify 5000 tickets in bulk", [{ id: "local/llama", family: ["local"] }, "openai/gpt-6-luna"]);
   assert.equal(r.model, "local/llama");
 });
+
+test("a local quantization tag like gptq is not read as the OpenAI family", () => {
+  assert.equal(normalizeModel("local/gemma3:gptq").family, "local");
+  assert.equal(normalizeModel("local/gpt-oss:20b").family, "openai");
+});
