@@ -10,15 +10,15 @@
   },
   "source": {
     "root_skill": "SKILL.md",
-    "root_skill_sha256": "11b63e2a22c9afa2eb6ab9a98387a7744b7a99a2b16072da9b4251414e544ec2",
+    "root_skill_sha256": "91b2d15b48d505d65c92dba844d4e7fbc106a2df81a1d6de0607fcada53790c5",
     "sanitizer": "scripts/hermes-sanitizer.json",
     "sanitizer_sha256": "de460d32dea69d7c8a80a52cd93c1d20b980cd0f542e43a0ff44869657cfbce0"
   },
   "files": [
     {
       "path": "SKILL.md",
-      "source_sha256": "11b63e2a22c9afa2eb6ab9a98387a7744b7a99a2b16072da9b4251414e544ec2",
-      "generated_sha256": "3e01f7f7512f09f0cc572d1b7c1b8df78ae3da18d62ec217ddb2ed1baff18b6c"
+      "source_sha256": "91b2d15b48d505d65c92dba844d4e7fbc106a2df81a1d6de0607fcada53790c5",
+      "generated_sha256": "5001523f40a91389fad27c79a5fef9ceb9a9f376f3cd7147628ee863786114de"
     },
     {
       "path": "references/api-template.md",

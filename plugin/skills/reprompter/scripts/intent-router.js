@@ -44,20 +44,30 @@ function hasPhrase(text, phrase) {
 function stripQuoted(text) {
   const word = (c) => c !== undefined && /[a-z0-9]/.test(c);
   const digit = (c) => c !== undefined && /\d/.test(c);
+  // After an inch mark: whitespace, punctuation, or end. A word char means an opening quote.
+  const space = (c) => !word(c);
   const pairs = { '"': '"', "`": "`", "\u201c": "\u201d", "\u2018": "\u2019", "'": "'" };
+  // An inch mark: digit before, whitespace or end after (8" board).
+  const inch = (k) => text[k] === '"' && digit(text[k - 1]) && space(text[k + 1]);
+  // One forward pass finds each valid closer, so unmatched quotes stay linear.
+  const next = {};
+  const closerFrom = (close, from) => {
+    let k = next[close] === undefined ? from : Math.max(next[close], from);
+    for (; k < text.length; k++) {
+      if (text[k] !== close) continue;
+      if ((close === "'" || close === "\u2019") && word(text[k + 1])) continue;
+      break;
+    }
+    next[close] = k;
+    return k < text.length ? k : -1;
+  };
   let out = "";
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
     const close = pairs[c];
-    const skip = !close || (c === '"' && digit(text[i - 1])) || (c === "'" && word(text[i - 1]));
-    if (skip) { out += c; continue; }
-    let j = i + 1;
-    for (; j < text.length; j++) {
-      if (text[j] !== close) continue;
-      if (c === "'" && word(text[j + 1])) continue;
-      break;
-    }
-    if (j >= text.length) { out += c; continue; }
+    const skip = !close || inch(i) || (c === "'" && word(text[i - 1]));
+    const j = skip ? -1 : closerFrom(close, i + 1);
+    if (j === -1) { out += c; continue; }
     out += " ";
     i = j;
   }

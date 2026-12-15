@@ -1,3 +1,9 @@
+## v14.0.4 (2026-12-15) — Routing hardening
+
+- `route-model.js --task-file` deletes the temp task file after reading it, including when reading fails. A missing or flag-looking `--task-file` value, or a missing `--models` value, exits with a clear error.
+- SKILL.md: if the agent has no file-write tool, it runs the router with stdin redirected from a file. README Privacy now names both cases that write prompt text to disk.
+- Intent router quote stripping is linear-time, and an opening quote right after a digit (`2"one-shot this"`) no longer leaks a quoted trigger.
+
 ## v14.0.3 (2026-12-15) — Task file instead of heredoc
 
 - `route-model.js` accepts `--task-file <path>`, so the task text never passes through the shell. Stdin and argv still work.

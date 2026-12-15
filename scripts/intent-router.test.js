@@ -69,3 +69,19 @@ test("a quoted phrase ending in a number, or containing 'em, stays quoted", () =
   assert.equal(routeIntent('reprompt this: explain what "one-shot this 2" means').mode, "single");
   assert.equal(routeIntent("reprompt this: explain 'give 'em one-shot this' here").mode, "single");
 });
+
+test("an opening quote right after a digit is not an inch mark", () => {
+  assert.equal(routeIntent('reprompt this: explain the shell argument 2"one-shot this"').mode, "single");
+});
+
+test("quote stripping stays fast on many unmatched apostrophes", () => {
+  const big = " '".padEnd(1) + " '24".repeat(20000);
+  const start = Date.now();
+  routeIntent(big);
+  assert.ok(Date.now() - start < 2000, "took " + (Date.now() - start) + "ms");
+});
+
+test("inch marks followed by punctuation do not open a quote", () => {
+  assert.equal(routeIntent('reprompt this: explain an 8"-wide board labeled "one-shot this"').mode, "single");
+  assert.equal(routeIntent('use an 8"-wide top, one-shot this shelf, 10" wide').mode, "oneshot");
+});

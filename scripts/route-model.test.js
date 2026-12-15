@@ -177,3 +177,27 @@ test("chatgpt matches only at the start of an id segment", () => {
   assert.equal(normalizeModel("local/pccchatgpt/Clark:latest").family, "local");
   assert.equal(normalizeModel("chatgpt-4o-latest").family, "openai");
 });
+
+test("--task-file rejects a missing or flag-looking path", () => {
+  const cli = path.join(__dirname, "route-model.js");
+  for (const args of [["--task-file"], ["--task-file", "--json"]]) {
+    const r = spawnSync(process.execPath, [cli, ...args], { encoding: "utf8", input: "" });
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /--task-file needs a file path/);
+  }
+});
+
+test("--task-file is deleted after reading, and on read failure", () => {
+  const cli = path.join(__dirname, "route-model.js");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "reprompter-task-"));
+  const file = path.join(dir, "task.txt");
+  fs.writeFileSync(file, "rename a variable");
+  const ok = spawnSync(process.execPath, [cli, "--task-file", file, "--models", "openai/gpt-6-luna"], { encoding: "utf8" });
+  assert.equal(ok.status, 0);
+  assert.equal(fs.existsSync(file), false);
+  const bad = spawnSync(process.execPath, [cli, "--task-file", dir, "--models", "openai/gpt-6-luna"], { encoding: "utf8" });
+  assert.equal(bad.status, 1);
+  fs.rmSync(dir, { recursive: true, force: true });
+  const missing = spawnSync(process.execPath, [cli, "--task-file", path.join(dir, "nope.txt")], { encoding: "utf8" });
+  assert.equal(missing.status, 1);
+});
