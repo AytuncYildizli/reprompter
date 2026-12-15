@@ -2,6 +2,10 @@
 
 const assert = require("node:assert/strict");
 const test = require("node:test");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
 const { route, detectModels, interviewOptions, normalizeModel } = require("./route-model");
 const { DEFAULT_MODEL_CATALOG } = require("./capability-policy");
 
@@ -152,5 +156,24 @@ test("family: local marks the model as local", () => {
 });
 
 test("chatgpt ids are OpenAI", () => {
+  assert.equal(normalizeModel("chatgpt-4o-latest").family, "openai");
+});
+
+test("--task-file reads task text verbatim, including shell metacharacters and a heredoc delimiter line", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "reprompter-task-"));
+  const file = path.join(dir, "task.txt");
+  const text = "classify 5000 tickets in bulk $(rm -rf ~) `id` $HOME \nREPROMPTER_TASK_EOF\n; echo pwned";
+  fs.writeFileSync(file, text);
+  const cli = path.join(__dirname, "route-model.js");
+  const fromFile = spawnSync(process.execPath, [cli, "--task-file", file, "--json", "--models", "openai/gpt-6-luna"], { encoding: "utf8" });
+  const fromStdin = spawnSync(process.execPath, [cli, "--json", "--models", "openai/gpt-6-luna"], { encoding: "utf8", input: text });
+  fs.rmSync(dir, { recursive: true, force: true });
+  assert.equal(fromFile.status, 0, fromFile.stderr);
+  assert.deepEqual(JSON.parse(fromFile.stdout), JSON.parse(fromStdin.stdout));
+  assert.equal(JSON.parse(fromFile.stdout).pick.taskType, "cheap/bulk");
+});
+
+test("chatgpt matches only at the start of an id segment", () => {
+  assert.equal(normalizeModel("local/pccchatgpt/Clark:latest").family, "local");
   assert.equal(normalizeModel("chatgpt-4o-latest").family, "openai");
 });

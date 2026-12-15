@@ -1,7 +1,7 @@
 {
   "name": "reprompter",
   "displayName": "RePrompter",
-  "version": "14.0.2",
+  "version": "14.0.3",
   "description": "Prompt engineering skills: improve a rough prompt into a scored spec prompt, one-shot a whole app/game/site, and emit /goal commands.",
   "author": {
     "name": "Aytunc Yildizli"
