@@ -1,6 +1,6 @@
 ## v14.0.6 (2026-12-15) — Local routing and small fixes
 
-- The router treats summarize, logs, and triage as cheap/bulk, so "summarize these logs and find the root cause" is no longer reasoning-heavy. When the host is a local model and the task is cheap/bulk, the local host is recommended first.
+- The router treats summarize and triage as cheap/bulk, so "summarize these logs and find the root cause" is no longer reasoning-heavy. When the host is a local model and the task is cheap/bulk, the local host is recommended first.
 - A plain bug fix ("fix bug") gets medium effort instead of high, unless the task has a complexity signal such as intermittent, race, or across files.
 - The local-model profile asks for grouped and counted repeated errors and an "Open questions / unverified" section on log or analysis tasks.
 - When the host is local and no Ollama runtime is detected, the router prints a one-line note and still succeeds.
