@@ -5,7 +5,6 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { routeIntent } = require("./intent-router");
 const { evaluateArtifact } = require("./artifact-evaluator");
-const { fingerprint } = require("./recipe-fingerprint");
 
 const FORBIDDEN_PATTERNS = [
   "prod",
@@ -236,7 +235,7 @@ ${criteriaXml}
 }
 
 function buildCompressedSummary(taskLabel, input, route, risk) {
-  const base = `Execute a bounded ${taskLabel} from the rough request by first inspecting current repo/runtime truth, expanding the intent into scoped artifacts, preserving safety boundaries, using the appropriate ${route.mode === "multi-agent" ? "multi-agent" : "single-agent"} workflow, recording evidence and blockers, running verification, and reporting only evidence-backed completion`;
+  const base = `Execute a bounded ${taskLabel} from the rough request by first inspecting current repo/runtime truth, expanding the intent into scoped artifacts, preserving safety boundaries, using the appropriate single-agent workflow, recording evidence and blockers, running verification, and reporting only evidence-backed completion`;
   const raw = compact(input, 240);
   const riskClause = risk.level === "high"
     ? `; high-risk terms detected (${risk.forbiddenHits.join(", ")}), so require explicit approval before those surfaces`
@@ -260,14 +259,7 @@ function buildGoalCommand(input, options = {}) {
     requiresLineRefs: false,
     threshold: 7,
   });
-  const recipe = fingerprint({
-    templateId: isCodex ? "codex-goal-command-card" : "handoff-command-card",
-    patterns: ["constraint-normalizer", "success-criteria", "evidence-first"],
-    capabilityTier: route.mode === "multi-agent" ? "multi_agent" : "single_agent",
-    domain: taskLabel,
-    contextLayers: 4,
-    qualityScore: quality.overallScore,
-  });
+
 
   return {
     schema_version: "reprompter.goal_command.v1",
@@ -305,7 +297,6 @@ function buildGoalCommand(input, options = {}) {
       ],
       quality: `3.2 -> ${quality.overallScore}`,
     },
-    recipe_fingerprint: recipe,
     non_actions: [
       "does not execute the goal",
       "does not dispatch agents",

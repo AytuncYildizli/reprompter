@@ -8,12 +8,12 @@
 
 **Your prompt sucks. Let's fix that.**
 
-[![Version](https://img.shields.io/badge/version-13.3.1-0969da)](https://github.com/aytuncyildizli/reprompter/releases)
+[![Version](https://img.shields.io/badge/version-14.0.0-0969da)](https://github.com/aytuncyildizli/reprompter/releases)
 [![License](https://img.shields.io/github/license/aytuncyildizli/reprompter?color=2da44e)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-344%20passing-2da44e)](#testing)
+[![Tests](https://img.shields.io/badge/tests-77%20passing-2da44e)](#testing)
 [![Stars](https://img.shields.io/github/stars/aytuncyildizli/reprompter?style=flat&color=f0883e)](https://github.com/aytuncyildizli/reprompter/stargazers)
 
-> **What's new (v13 — RePrompter v2):** two intents (improve my prompt / build this whole thing), specifiability routing, One-Shot build prompts, team execution seeded from a build brief — [digest](https://github.com/AytuncYildizli/reprompter/issues/74)
+> **v14.0.0:** Repromptverse teams, the Workflow `.workflow.js` mode, Reverse extraction, headless-relay delivery, and the flywheel/telemetry machinery are removed; they remain in git history. What stays: Improve (interview → structured prompt → quality score), One-Shot, `/goal` cards, target model profiles, and interview-based model routing.
 
 RePrompter is a prompt engineering skill for AI coding agents. It takes rough, low-quality prompts and transforms them into structured, high-scoring prompts that produce dramatically better results. Templates are aligned with 2026 vendor guidance: clear sectioning, calibrated emphasis, outcome-first instructions, load-bearing constraints, structured-output routing, context budgeting, and tool-description quality. Works with Claude Code, OpenClaw, Codex, Grok CLI, Hermes Agent, or any LLM that accepts structured prompts.
 
@@ -24,16 +24,35 @@ RePrompter is a prompt engineering skill for AI coding agents. It takes rough, l
 
 ---
 
+## Current models (Dec 2026)
+
+When you name the model that will run the prompt, RePrompter shapes it with that family's official guidance: `references/runtime/model-profiles.md`. Effort and thinking are API settings, so they are suggested outside the prompt, never written into it.
+
+If you don't name a model, the interview asks **"Which model will run this?"** once per session. The options are the host model plus models found on your machine (installed CLIs such as `claude`, `codex`, `gemini`, `grok`, and models from `ollama list`), with the router's pick for the task type marked Recommended. No config file is needed.
+
+| Family | Current models (API id) | Effort / thinking control | Guide |
+|---|---|---|---|
+| Anthropic | Claude Fable 5.2 (`claude-fable-5-2`), Opus 5.5, Sonnet 5.5, Haiku 5.5 | `effort` low to max; Fable 5.2 default `high` | [Prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) |
+| OpenAI | GPT-6.3 Astra (`gpt-6.3-astra`), GPT-6.2 Sol, GPT-6 Luna | reasoning effort low to max | [Using GPT-6.3](https://developers.openai.com/api/docs/guides/latest-model) |
+| Google | Gemini 4 Carbon (`gemini-4-carbon`), Neon, Hydrogen; Gemini 3.8 Flash | `thinking_level` | [Gemini thinking](https://ai.google.dev/gemini-api/docs/thinking) |
+| xAI | Grok 4.7 (`grok-4.7`) | `reasoning_effort` low, medium, high, xhigh | [Grok 4.7](https://docs.grok.com/developers/models/grok-4.7) |
+| Qwen | Qwen4-Max (`qwen4-max`), Qwen4-35B-A3B open weight (`qwen4` on Ollama) | `enable_thinking`, `reasoning_effort` | [Thinking](https://docs.qwencloud.com/developer-guides/text-generation/thinking) |
+| DeepSeek | DeepSeek-V4.1-Flash (`deepseek-flash`), DeepSeek-V4-Pro | `thinking` toggle, `reasoning_effort` low, high, max | [Thinking Mode](https://api-docs.deepseek.com/guides/thinking_mode/) |
+| Kimi | Kimi K3.1 Pro (`kimi-k3.1-pro`) | hybrid thinking, on by default | [Prompt best practices](https://platform.kimi.ai/docs/guide/prompt-best-practice) |
+| GLM | GLM-5.4 (`glm-5.4`) | thinking forced on, `reasoning_effort` low, high, max | [GLM-5.4](https://docs.z.ai/guides/llm/glm-5.4) |
+
+Gemini 4 Argon was deprecated on 15 Dec 2026 and routes to Gemini 4 Carbon. Claude Mythos 5.2 matches Fable 5.2 but is limited to verified organizations.
+
+---
+
 ## Two intents
 
 | You say | You get |
 |---------|---------|
 | **"reprompt this: ..."** — make my prompt better | Interview → the right shape for the job: a structured, scored spec prompt for bounded work, or an autonomous build prompt for whole-product asks (announced, overridable) |
-| **"one-shot this: ..."** — build this whole thing | Plain-language interview (max 4 questions) → a prose build prompt that finishes in one session — or, on request, the same brief split across an agent team |
+| **"one-shot this: ..."** — build this whole thing | Plain-language interview (max 4 questions) → a prose build prompt that finishes in one session |
 
-**Where the result goes.** Improve outputs can be pasted (default), compressed to a `/goal` command (Codex, Claude Code, Hermes), compiled to a runnable Claude `.workflow.js`, or delivered to another model via [headless-relay](https://github.com/dorukardahan/headless-relay). Build runs as one prompt or splits across a team. Everything that used to be a separate "lane" is now one of these — a format the result takes or the way it executes.
-
-**Nothing was removed.** Team execution (`repromptverse`, `smart run`, swarm triggers), the `/goal` and Workflow formats, cross-model relay delivery, and Reverse mode (extract the prompt DNA from a great output) all work exactly as before — see [SKILL.md](SKILL.md). v13 changed the map, not the machinery: every v12 trigger still routes to its intent once RePrompter is selected. Selection itself is narrower in v13.3.0: a request has to ask for RePrompter ("reprompt this", "one-shot this", "tek promptla", "reverse reprompt"), so a generic "build me a whole app" or "vibe a game" stays an ordinary build request. The one behavior change is honest and opt-out — a clearly whole-product "reprompt this" now offers an autonomous build prompt (say "spec" for the old structured, scored output); bounded and ambiguous asks stay spec-XML exactly as before.
+**Where the result goes.** Improve outputs can be pasted (default) or compressed to a `/goal` command (Codex, Claude Code, Hermes).
 
 ---
 
@@ -142,7 +161,7 @@ Two dogfood runs, same lane:
 
 ### Claude Code
 
-Recommended: install the Claude Code plugin. One install registers the RePrompter skill namespace; future updates use Claude Code's native plugin update flow. Ambient hooks are not registered by default.
+Recommended: install the Claude Code plugin. One install registers the RePrompter skill namespace; future updates use Claude Code's native plugin update flow.
 
 ```text
 /plugin marketplace add AytuncYildizli/reprompter
@@ -150,8 +169,6 @@ Recommended: install the Claude Code plugin. One install registers the RePrompte
 ```
 
 If you previously installed `~/.claude/skills/reprompter`, remove that personal copy before using the plugin. Personal skills shadow/duplicate plugin skills, so leaving it in place can make Claude Code load the old copy instead of `/reprompter:reprompter`.
-
-The plugin ships the Ambient Prompt Gate **off by default**, so ordinary Claude turns spawn no RePrompter hook process and incur no hook latency. Explicit `/reprompter:reprompter` use is unchanged. To opt in, add the hooks shown under [Configuration](#ambient-prompt-gate-claude-code-codex-cli-hermes-agent) and set `REPROMPTER_AMBIENT=1`.
 
 Fallback for copy-based or non-plugin setups:
 
@@ -253,22 +270,16 @@ Use `SKILL.md` as the behavior spec. Templates are in `references/`.
 reprompt this: build a REST API with auth and rate limiting
 ```
 
-**Build a whole thing** — one prompt that makes the app, game, or site. Finishes in one session; ask for a team and the same brief splits across agents.
+**Build a whole thing** — one prompt that makes the app, game, or site. Finishes in one session.
 
 ```
 one-shot this: a focus timer app like a clean pomodoro tool
 ```
 
-**Advanced:** extract the prompt DNA from a great output you want to reproduce.
-
-```
-reverse reprompt this: [paste a great output you want to reproduce]
-```
-
 RePrompter interviews you when interactive clarification is useful, generates the prompt, and (for spec prompts) shows a before/after quality score.
 
 <details>
-<summary><strong>Formats an Improve result can take</strong> — /goal command, Workflow script, cross-model relay</summary>
+<summary><strong>Format an Improve result can take</strong> — /goal command</summary>
 
 ### `/goal` command format
 
@@ -318,13 +329,6 @@ It writes `goal-command.json`, `goal-command.txt`,
 `compressed-goal-summary.txt`. The command is artifact generation only; it does
 not execute `/goal`, dispatch agents, read secrets, or touch production. The same `/goal <objective>` output also pastes directly into Claude Code v2.1.139+ and Hermes Agent — dedicated `--target claude-code` / `--target hermes` switches are planned for a follow-up release; until then the existing `--target codex` artifact text is shape-compatible with both `/goal` surfaces.
 
-### Team execution and Reverse
-
-```
-reprompter teams - audit the auth module for security and test coverage   # run a Build/audit across agents
-reverse reprompt this: [paste a great output]                             # extract the prompt DNA
-```
-
 </details>
 
 ---
@@ -339,102 +343,53 @@ Rough prompt → Input guard → Interview (2-5 questions) → Specifiability ro
 → Quality scoring (spec only) → Delta rewrite if < 7/10 → optional output format
 ```
 
-18 validated templates cover feature, bugfix, refactor, testing, API, UI, security, docs, content, research, workflow, and multi-agent swarm patterns. The router picks spec-XML for bounded work and the One-Shot prose shape for whole-product asks; you can always override.
+12 validated templates cover feature, bugfix, refactor, testing, API, UI, design loop, security, docs, content, research, and One-Shot patterns. The router picks spec-XML for bounded work and the One-Shot prose shape for whole-product asks.
 
 ### Build
 
 ```
-Idea → plain-language interview (max 4) → done-list brief
-→ one prompt (default, finishes in one session)  OR  split across a team
+Idea → plain-language interview (max 4) → done-list brief → one prompt
 ```
 
-The prose brief names a real reference, staffs parallel work with a separate harsh critic that judges the running artifact, and ends on a checkable done-list. Picking a team seeds the Repromptverse engine: each work area becomes an agent scope, the done-list becomes the team's success criteria, the critic becomes the Phase-4 evaluator, and the smoothing pass becomes synthesis.
-
-### Advanced: Repromptverse & Reverse
-
-```
-Repromptverse  → Plan Cards → per-agent prompt → execute → Result Cards → evaluate → retry (max 2)
-Reverse        → exemplar → EXTRACT structure → ANALYZE type/domain/tone → SYNTHESIZE prompt → flywheel
-```
-
-Repromptverse is the team-execution engine (standalone or seeded by a Build brief). Reverse extracts a reusable prompt from a great output and seeds the flywheel — solving its cold-start problem with known-good prompt/output pairs.
+The prose brief names a real reference, staffs parallel work with a separate harsh critic that judges the running artifact, and ends on a checkable done-list.
 
 ---
 
 ## Key Features
 
-**Closed-Loop Flywheel (v12)** - The loop is now end-to-end. Every prompt emits a `<success_criteria>` block of testable assertions. After execution, `scripts/outcome-record.js` writes a structured record joining prompt + criteria + output; `scripts/evaluate-outcome.js` scores it against the criteria (regex / predicate / llm_judge / manual). Records feed into a local flywheel via `npm run flywheel:ingest`. At generation time, `REPROMPTER_FLYWHEEL_BIAS=1` makes the skill consult past outcomes and bias toward historically winning recipes. `npm run flywheel:ab` compares bias-on vs bias-off effectiveness so you can *prove* whether the bias is helping. `npm run flywheel:export` and `npm run flywheel:import` move privacy-sanitized aggregate ledger packs across your own fleet without RePrompter networking. All data local.
+**Interview → structured prompt → quality score** - The core Improve flow asks a few targeted questions, fills the matching template, and shows a before/after score on six dimensions, with one delta rewrite if the score is below 7/10.
 
-**Prompt Flywheel Recipe Fingerprinting** - Every prompt carries a deterministic recipe fingerprint (template + patterns + capability tier + domain + context layers + quality bucket). Strategy learner groups outcomes by fingerprint so recommendations are grounded in repeated evidence, not one-off runs.
+**Target model profiles** - When you name the model that will run the prompt, or pick one in the "Which model will run this?" interview question, the prompt is shaped with that family's official guidance (`references/runtime/model-profiles.md`).
 
-**Ambient Prompt Gate (v12.13)** - Opt-in Claude Code, Codex CLI, and Hermes Agent prompt hooks score task-shaped prompts locally and silently nudge only when the request is below threshold. Claude Code also records the boolean Stop-hook acceptance outcome. The gate is fail-soft, never blocks a prompt, dedupes outcomes, and writes no prompt or transcript text to the local outcome log (called telemetry in the code) or state.
+**Model routing** - The interview question offers the host model plus models detected on the machine, with the router's pick for the task type marked Recommended, plus an effort setting and a one-line reason.
 
-**Agent Cards** - Plan Cards (before execution), Status Line (during), Result Cards (after). Full transparency into what agents will do, are doing, and found.
-
-**Advisory Run Supervisor (v12.15)** - `scripts/run-supervisor.js --advise` reads local run telemetry and returns healthy, stalled, failing-evals, completed, or unknown verdicts for the orchestrator. It is read-only and advisory: it never kills, restarts, spawns, or messages workers.
-
-**Dimension Interview** - Low-scoring prompt dimensions trigger targeted questions for interactive use. Autonomous goal/workflow/team lanes document reasonable defaults in `<assumptions>` instead of blocking on low-value questions.
-
-**Pattern Library** - 7 pluggable prompt engineering patterns: runtime-aware constraint placement (`constraint-first-framing` compatibility key), uncertainty labeling, self-critique checkpoints, delta retry scaffolds, evidence-strength labeling, context-manifest transparency, and tool-description quality.
-
-**2026 Template Alignment** - Templates keep validated structure, roles, success criteria, and delta retries while updating contested guidance: XML is the default but not mandatory, schemas route to structured-output APIs when available, prompts emphasize outcomes over hand-written plans, and constraints stay load-bearing rather than exhaustive.
-
-**Capability Routing** - When multiple models are available, routes each agent by capability tier (reasoning, long context, cost-optimized, latency-optimized) with provider-diverse fallback chains.
+**2026 Template Alignment** - Templates keep validated structure, roles, success criteria, and delta retries while updating contested guidance: XML is the default but not mandatory, schemas route to structured-output APIs when available.
 
 ## Privacy
 
-RePrompter never transmits or collects anything from anyone. The Ambient Prompt Gate and flywheel write **local files only** on the user's own machine:
-
-- Gate state and outcome log: `$XDG_CACHE_HOME/reprompter/`
-- Flywheel and runtime telemetry runs: `.reprompter/`
-
-No prompt or transcript text is ever persisted. Session ids are sha256-hashed before they are written.
-
-Fleet flywheel packs are sanitized aggregates only: no prompt text, prompt hashes, task slugs, role labels, or hostnames are exported.
+RePrompter never transmits or collects anything from anyone. It writes prompt text to disk only when you run `scripts/goal-command.js` with `--out-dir`; otherwise it writes no prompt text.
 
 The single network call in the entire product is the version self-check (`scripts/version-check.js`) querying the GitHub releases API for the latest RePrompter release. It sends no user data and can be disabled with `REPROMPTER_VERSION_CHECK=0`.
-
-You can inspect the local files, delete them anytime, and kill the gate log with `REPROMPTER_TELEMETRY=0`. To verify the local-only gate directly, read `scripts/prompt-gate.js` and `scripts/stop-gate.js`: they have no network imports.
-
----
 
 ## Testing
 
 ```bash
-npm run check    # 344 tests + 4 benchmarks
-npm run test:reverse-engineer  # individual suite example
+npm run check    # 77 tests
+npm run test:goal-command  # individual suite example
 ```
 
 | Suite | Tests |
 |-------|------:|
-| Intent router | 25 |
-| Reverse engineer | 43 |
-| Outcome collector | 43 |
-| Strategy learner | 36 |
-| Recipe fingerprint | 14 |
-| Repromptverse runtime | 9 |
-| Capability policy | 7 |
-| Pattern selector | 10 |
-| Runtime adapter | 5 |
-| Flywheel E2E | 5 |
-| Flywheel sync | 5 |
-| Context builder | 3 |
-| Artifact evaluator | 4 |
-| Goal command | 11 |
-| Workflow command | 20 |
-| Version check | 21 |
-| Prompt gate | 34 |
-| Stop gate | 10 |
-| Run supervisor | 10 |
-| Hermes package | 8 |
-| Claude Code plugin package | 10 |
-| Telemetry schema/store | 6 |
-| Observability report | 2 |
-| Observability contract | 3 |
-| **Total** | **344** |
-
-All benchmarks at 100%: swarm routing (9/9), real-world routing (64/64), artifacts (84/84), flywheel (13/13), provider (9/9).
-
+| no-cot-scaffolding | 3 |
+| intent-router | 5 |
+| capability-policy (model catalog) | 1 |
+| route-model | 14 |
+| artifact-evaluator | 4 |
+| goal-command | 11 |
+| version-check | 21 |
+| hermes-package | 9 |
+| plugin-package | 9 |
+| **Total** | **77** |
 ---
 
 ## Compatibility
@@ -443,103 +398,10 @@ All benchmarks at 100%: swarm routing (9/9), real-world routing (64/64), artifac
 |-----------|:-:|:-:|:-:|:-:|:-:|:-:|
 | Single mode | yes | yes | yes | yes | yes | yes |
 | `/goal` preflight | yes¹ | yes | - | - | yes² | - |
-| Reverse mode | yes | yes | yes | yes | yes | yes |
-| Multi-agent parallel | yes | yes | yes | yes | yes | - |
-| Multi-agent sequential | yes | yes | yes | yes | yes | yes |
-| Workflow preflight / Option H | yes³ | - | - | - | - | - |
-| Ambient gate | yes | yes | - | - | yes⁴ | - |
-| Relay delivery (headless-relay) | yes⁵ | yes⁵ | yes⁵ | - | yes⁵ | - |
 
 ¹ Claude Code `/goal` requires CLI v2.1.139+ (shipped 2026-05-11) and depends on the hooks layer. Under `disableAllHooks` or `allowManagedHooksOnly` in `settings.json`, `/goal` is unavailable on any version — v2.1.140 only upgraded the failure mode from a silent hang to a clear error message. No config flag needed beyond the version pin in environments that permit hooks; managed environments that block hooks must use Single mode for goal-shaped work.
 
 ² Hermes Agent `/goal` is documented in the v0.13.0 / 2026.5.7 release. It uses the same `/goal <objective>` command shape, with `/goal status`, `/goal pause`, `/goal resume`, and `/goal clear` available in the runtime.
-
-Codex parallel paths: **D1 native subagents** (Codex CLI 0.121.0+, `multi_agent` default-enabled) or **D2 shell-level** (`codex exec --ephemeral --sandbox workspace-write` + background + `wait`; workspace-write is required for workers to write their `/tmp/rpt-*.md` artifacts, and `codex exec` keeps approval = `never` automatically). See SKILL.md Option D and `references/runtime/codex-runtime.md`.
-
-Grok parallel paths: **F1 native subagents** (`spawn_subagent`) or **F2 shell-level** (`grok -p ... &` + `wait`). Grok does not expose `/goal`.
-
-Hermes parallel paths: **G1 `delegate_task` batch** for normal Repromptverse, **G2 shell-level** (`hermes -z` / `hermes chat -q` + background + `wait`) for external orchestration, or **G3 Kanban** for durable multi-profile workflows. See `references/runtime/hermes-agent-runtime.md`.
-
-³ Claude dynamic Workflow tool (**Option H** + the **Workflow preflight** lane): RePrompter compiles the reprompted task into a runnable `.workflow.js` (JS-scripted background fan-out — `agent()`/`parallel()`/`pipeline()` with schema-validated returns and `resumeFromRunId`). Picked at Order 4, just below Option B, because the Workflow tool has no mid-run cross-agent messaging. First-class ultracode (adversarial verify + completeness critic + budget-scaled fleets) with a `--no-ultracode` off-ramp. See `references/runtime/claude-workflow-runtime.md`. Compiler: `scripts/workflow-command.js`.
-
-⁴ Hermes Agent installs ship no `scripts/` helpers, so the Ambient Prompt Gate needs a git clone or copied checkout that includes `scripts/prompt-gate.js`.
-
-⁵ Requires the [headless-relay](https://github.com/dorukardahan/headless-relay) skill (v1.3.1+) installed in the same session — its README documents install paths for Claude Code, Codex CLI, OpenClaw, and Hermes. The offer is availability-gated: only targets whose CLI is installed and authenticated are listed (built-in lanes plus user-connected custom/local targets), and when none are available — or the relay skill is absent — the step is completely silent. Grok CLI is a relay *target*, not a documented headless-relay host. The Grok target additionally requires headless-relay **v2.0.0+**, which isolates Grok fail-closed in a non-git directory (**v3.0.0 recommended — it also runs Grok under a hermetic `env -i` with a clean `HOME`/temp `GROK_HOME` and its cross-tool config scan off, so your global `~/.grok` rules do not leak into the model turn**); on an older relay, do not deliver to Grok.
-
----
-
-## Configuration
-
-### Ambient Prompt Gate (Claude Code, Codex CLI, Hermes Agent)
-
-Ambient hooks are explicit opt-in. To enable them, keep a checkout or copy-based install at a stable absolute path, add the hooks manually, and enable the feature in the same settings file. A plugin-only install intentionally has no ambient registration.
-
-```json
-{
-  "env": { "REPROMPTER_AMBIENT": "1" },
-  "hooks": {
-    "UserPromptSubmit": [
-      { "hooks": [ { "type": "command", "command": "node /absolute/path/to/skills/reprompter/scripts/prompt-gate.js" } ] }
-    ],
-    "Stop": [
-      { "hooks": [ { "type": "command", "command": "node /absolute/path/to/skills/reprompter/scripts/stop-gate.js" } ] }
-    ]
-  }
-}
-```
-
-For Codex CLI copy-based installs, add a documented hook definition:
-
-```json
-{
-  "hooks": {
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "env REPROMPTER_AMBIENT=1 node /absolute/path/to/skills/reprompter/scripts/prompt-gate.js --format=codex",
-            "timeout": 4
-          }
-        ]
-      }
-    ]
-  }
-}
-```
-
-Review and trust the command via `/hooks`; changing the command requires re-trusting because Codex keys trust to the hook definition hash. Codex's `[features] hooks = false` disables all hooks.
-
-For Hermes Agent, use a clone or copied checkout that includes `scripts/`, then document the shell hook in `~/.hermes/config.yaml`:
-
-```yaml
-hooks:
-  pre_llm_call:
-    - command: "env REPROMPTER_AMBIENT=1 node /absolute/path/to/skills/reprompter/scripts/prompt-gate.js --format=hermes"
-      timeout: 4
-```
-
-Hermes asks for first-use approval per `(event, command)`; non-TTY runs need `HERMES_ACCEPT_HOOKS=1` or `hooks_auto_accept: true`. Both snippets use `env` so the variable is set whether or not the runtime executes the command through a shell, and both timeouts stay above the gate's 3s internal stdin deadline so its fail-open path is reachable. `pre_llm_call` cannot block, matching RePrompter's never-block contract.
-
-Ambient flags: `REPROMPTER_AMBIENT=1` explicitly enables nudges and outcome recording; unset, empty, `0`, and every other value keep them off. `REPROMPTER_AMBIENT_THRESHOLD` changes the default score threshold (`5`), `REPROMPTER_AMBIENT_COOLDOWN_MIN` changes the per-session cooldown (`15`), and `REPROMPTER_TELEMETRY=0` disables the privacy-safe gate local outcome log. Runtime-wide hook kill switches still win globally. The gate fails open on malformed input, timeout, or internal failure and never persists prompt or transcript text.
-
-Migration from releases that auto-registered hooks (v13.1.0 and earlier): update or reinstall the plugin so its generated `hooks.json` becomes empty. If you manually copied either old hook into a user settings file, remove it to eliminate the process spawn on normal turns. Keeping the entry is safe while `REPROMPTER_AMBIENT` is unset because the script now exits before reading stdin, but only removing the entry guarantees zero hook-process latency. Add the opt-in settings above only if you want ambient suggestions; `/reprompter:reprompter` does not depend on them.
-
-### Repromptverse
-
-```json
-// ~/.claude/settings.json
-{
-  "env": {
-    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
-  },
-  "preferences": {
-    "model": "opus"
-  }
-}
-```
-
-Feature flags: `REPROMPTER_FLYWHEEL`, `REPROMPTER_POLICY_ENGINE`, `REPROMPTER_LAYERED_CONTEXT`, `REPROMPTER_STRICT_EVAL`, `REPROMPTER_PATTERN_LIBRARY`, `REPROMPTER_TELEMETRY` (all `0|1`, enabled by default).
 
 ---
 
@@ -547,23 +409,19 @@ Feature flags: `REPROMPTER_FLYWHEEL`, `REPROMPTER_POLICY_ENGINE`, `REPROMPTER_LA
 
 ```
 SKILL.md                        # Behavior spec (the product)
-references/                     # 18 templates (XML + markdown)
+references/                     # 12 templates (XML + markdown)
   feature-template.md
   bugfix-template.md
-  reverse-template.md
-  marketing-swarm-template.md
+  oneshot-template.md
   ...
-scripts/                        # Runtime engine
-  intent-router.js              # Mode + profile routing
-  reverse-engineer.js           # Exemplar analysis + prompt extraction
-  capability-policy.js          # Model selection + fallback chains
-  context-builder.js            # Token-budgeted context assembly
-  artifact-evaluator.js         # Output quality gates
-  pattern-selector.js           # Pluggable prompt patterns
-  recipe-fingerprint.js         # Strategy hashing
-  outcome-collector.js          # Flywheel data capture
-  strategy-learner.js           # Historical recommendation engine
-  repromptverse-runtime.js      # Orchestration composer
+  runtime/model-profiles.md     # Per-family prompting guidance
+scripts/
+  intent-router.js              # Improve vs Build (One-Shot) routing
+  goal-command.js               # /goal command card
+  artifact-evaluator.js         # Prompt quality scoring
+  route-model.js                # Interview model routing + local detection
+  capability-policy.js          # Current-model catalog for routing
+  version-check.js              # Version self-check
 ```
 
 ---

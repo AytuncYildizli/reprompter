@@ -7,12 +7,5 @@
 /skills     export-ignore
 /plugin     export-ignore
 /.claude-plugin export-ignore
-/benchmarks export-ignore
 /assets     export-ignore
-/docs       export-ignore
-/plans      export-ignore
 /.github    export-ignore
-/scripts/run-swarm-benchmark.js export-ignore
-/scripts/run-provider-benchmark.js export-ignore
-/scripts/run-realworld-benchmark.js export-ignore
-/scripts/run-flywheel-benchmark.js export-ignore

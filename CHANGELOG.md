@@ -1,3 +1,57 @@
+## v14.0.0 (2026-12-15) — Breaking: removed team, workflow, reverse and relay modes
+
+RePrompter is now two intents only: **Improve** (interview → structured prompt → quality score, with quick mode, task types/templates, target-model profiles and the interview question "Which model will run this?") and **Build / One-Shot**, plus the `/goal` command card as an Improve output format.
+
+### Removed
+
+- **Repromptverse teams.** The team execution sections, dimension interview, Agent Cards, the swarm / Repromptverse / team-brief templates, `scripts/repromptverse-runtime.js`, the team runtime notes, the Repromptverse settings section, and the Hermes/Grok team support sections.
+- **Workflow script mode.** The `.workflow.js` output format, `scripts/workflow-command.js`, `workflow-template.md` and `runtime/claude-workflow-runtime.md`.
+- **Reverse Reprompter.** Reverse extraction, `scripts/reverse-engineer.js` and `reverse-template.md`.
+- **Headless-relay delivery.** The post-output relay step.
+- **Advanced features block.** Prompt Flywheel and fleet sync, telemetry/observability, runtime feature flags, strict artifact gate, the old capability-policy routing, budgeted layered context, pattern library, closed-loop quality, auto-detect complexity, and the plugin migration nudge, with their scripts, tests and benchmarks.
+
+All removed features remain available in git history (v13.5.0 and earlier).
+
+### Kept, in smaller form
+
+- Reasoning-friendly prompting, output format control and uncertainty handling are now one line each under "Context altitude and budget".
+- `scripts/capability-policy.js` keeps only the model catalog that `scripts/route-model.js` reads.
+- The version self-check (`scripts/version-check.js`) stays for copy-based installs; see "Install notes".
+- The Codex and Hermes runtime references keep their `/goal` preflight notes.
+
+## v13.5.0 (2026-12-15) — Pruned ambient gate, model routing
+
+### Removed
+
+- **Ambient Prompt Gate.** The Claude Code, Codex CLI and Hermes Agent prompt hooks had been off by default since v13.2.0 and the plugin registered no hooks. Removed `scripts/prompt-gate.js`, `scripts/stop-gate.js`, their tests, the SKILL.md section, the README setup, the Codex and Hermes runtime hook snippets, and the CI smoke steps. Telemetry storage stays; the flywheel and Repromptverse runtime still use it.
+
+- **Proven results.** A v6.0/v7.0 score table on models that are no longer current. Removed from SKILL.md with no replacement.
+
+### Added
+
+- **Model routing.** In the Smart Interview, RePrompter asks "Which model will run this?" unless the user already named a target model. The options are the host model plus models detected on the machine (`command -v` for installed CLIs, `ollama list` for local models; no network), or the catalog defaults if nothing is detected. `scripts/route-model.js` marks its pick first as Recommended, with an effort setting and a one-line reason by task type: agentic coding, long-context, quick edit, reasoning-heavy, cheap/bulk (prefers a local model), or general. The answer is remembered for the session and never written to a file. Deterministic rules, no new dependencies. 12 tests.
+
+### Fixed
+
+- **Hermes Skills Guard.** The GLM-5.4 line in `references/runtime/model-profiles.md` mentioned sampling, and the Guard read it as possible exfiltration (CAUTION). The line is removed.
+
+## v13.4.0 (2026-12-15) — Current models and model profiles
+
+### Changed
+
+- **Model catalog refreshed for Dec 2026.** Added Claude Fable 5.2 (`claude-fable-5-2`), xAI Grok 4.7, Qwen4-Max, the open-weight Qwen4-35B-A3B, DeepSeek-V4.1-Flash (`deepseek-flash`), Kimi K3.1 Pro and GLM-5.4. `gpt-6-astra` became `gpt-6.3-astra`, OpenAI's current flagship. `gemini-4-argon` became `gemini-4-carbon`: Google deprecated Argon on 15 Dec 2026 and routes its requests to Carbon. Claude Mythos 5.2 is not in the catalog because it is limited to verified organizations. Metric scores are routing heuristics, not benchmark results.
+- **Target model profiles.** New `references/runtime/model-profiles.md` records, per family, the official prompting guidance that changes the emitted prompt: effort and thinking controls, no chain-of-thought scaffolding, structured output through the API, delegation as expectation-setting, and a stable prefix first for prompt caching. Each family links its vendor guide. SKILL.md applies the profile when the user names a target model, and keeps API settings outside the copyable prompt.
+- **One-Shot helper staffing is expectation-setting.** The default, maximal and worked-example bodies said "Work the areas in parallel where they don't touch, one helper per area". They now say to start a helper only for an area that can proceed on its own, and no more helpers than there are such areas. The maximal Claude Code runtime line no longer says "Fan out sub-agents". Anthropic's Fable 5.2 guide says standing instructions to delegate can make the model delegate more than the task needs.
+- **No token budget in the prompt.** SKILL.md now says not to write a remaining-token budget into the prompt; on Fable 5.2 a budget shown to the model changed how much it spent.
+- **Grok runtime notes name the current model.** Lines that described the model as Grok 4.3 now name Grok 4.7. "Grok 4.3+" stays where it means the CLI release that added the `spawn_subagent` tool signature.
+- **README.** New "Current models (Dec 2026)" table with vendor guide links. The test badge and table said 344; `npm run check` runs 356.
+- **Benchmark reports regenerated** from the checked-in fixtures with the current catalog. No live model calls.
+
+### Added
+
+- `scripts/no-cot-scaffolding.test.js`, run by `npm run check`: fails if a prompt template, the pattern catalog or SKILL.md tells the model to think step by step or show its reasoning.
+- A capability-policy test that the catalog holds the current model ids and none of the retired ones.
+
 ## v13.3.1 (2026-11-04) — Installs that work as documented
 
 ### Fixed

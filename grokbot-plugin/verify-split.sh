@@ -22,7 +22,7 @@
 #      must be bundled in skills/reprompter/scripts/ (mode skills resolve `scripts/<name>`
 #      to `../reprompter/scripts/<name>`); every local `require("./x")` in the bundled
 #      scripts must resolve; and, when node is on PATH, every bundled .js must pass
-#      `node --check` and `workflow-command.js --help` must exit 0.
+#      `node --check` and `goal-command.js --help` must exit 0.
 #
 # Usage: bash grokbot-plugin/verify-split.sh [path/to/root/SKILL.md]
 # Exit status: 0 when missing=0, stale=0 (or skipped), broken_links=0, broken_refs=0 and
@@ -192,10 +192,10 @@ if command -v node >/dev/null 2>&1 && [ -d "$SCRIPTS_DIR" ]; then
     fi
   done
   # Loads the compiler and its whole require graph from outside the repo.
-  if (cd "$tmp" && node "$SCRIPTS_DIR/workflow-command.js" --help >/dev/null 2>"$tmp/node.err"); then
-    node_status="ok (node --check all, workflow-command.js --help exit 0)"
+  if (cd "$tmp" && node "$SCRIPTS_DIR/goal-command.js" --help >/dev/null 2>"$tmp/node.err"); then
+    node_status="ok (node --check all, goal-command.js --help exit 0)"
   else
-    node_status="FAILED (workflow-command.js --help)"; head -n 10 "$tmp/node.err"
+    node_status="FAILED (goal-command.js --help)"; head -n 10 "$tmp/node.err"
     broken_scripts=$((broken_scripts + 1))
   fi
 fi

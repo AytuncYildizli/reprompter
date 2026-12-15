@@ -1,0 +1,121 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const test = require("node:test");
+const { route, detectModels, interviewOptions, normalizeModel } = require("./route-model");
+const { DEFAULT_MODEL_CATALOG } = require("./capability-policy");
+
+const catalog = DEFAULT_MODEL_CATALOG.map((m) => normalizeModel({ id: m.id }));
+const pick = (text, ids) => route(text, ids ? ids.map(normalizeModel) : catalog);
+
+// Fake machine: installed CLIs and optional ollama output. No real CLIs needed.
+const machine = (clis, ollama) => (cmd, args) => {
+  if (cmd === "ollama") return ollama === undefined ? null : ollama;
+  const cli = args[1].replace("command -v ", "");
+  return clis.includes(cli) ? "/usr/bin/" + cli : null;
+};
+
+test("agentic coding picks the strongest coding model at high effort", () => {
+  const r = pick("implement a new endpoint with tests and migrate the callers");
+  assert.equal(r.taskType, "agentic coding");
+  assert.equal(r.model, "anthropic/claude-fable-5-2");
+  assert.deepEqual(r.effort, { setting: "effort", value: "high" });
+});
+
+test("quick edit picks a fast model at low effort", () => {
+  const r = pick("rename the README heading");
+  assert.equal(r.taskType, "quick edit");
+  assert.equal(r.model, "anthropic/claude-sonnet-5-5");
+  assert.equal(r.effort.value, "low");
+});
+
+test("long-context prefers a long-context model", () => {
+  const r = pick("summarize the entire repository");
+  assert.equal(r.taskType, "long-context");
+  assert.equal(r.model, "google/gemini-4-carbon");
+  assert.deepEqual(r.effort, { setting: "thinking_level", value: "high" });
+});
+
+test("cheap/bulk goes to an available local model", () => {
+  const r = pick("classify 5000 tickets in bulk", ["openai/gpt-6-luna", "local/qwen4"]);
+  assert.equal(r.model, "local/qwen4");
+  assert.match(r.reason, /local/);
+  assert.notEqual(r.effort.value, "off");
+});
+
+test("cheap/bulk without a local model uses a low-cost hosted model", () => {
+  const r = pick("label each row in this csv");
+  assert.equal(r.taskType, "cheap/bulk");
+  assert.equal(r.model, "openai/gpt-6-luna");
+});
+
+test("respects the available models and maps effort to the family", () => {
+  const r = pick("prove the lemma", ["glm-5.4", "gemini-3.8-flash"]);
+  assert.equal(r.model, "glm-5.4");
+  assert.deepEqual(r.effort, { setting: "reasoning_effort", value: "high" });
+});
+
+test("falls back to the strongest available model with an explicit reason", () => {
+  const r = pick("implement the feature", ["deepseek/deepseek-flash"]);
+  assert.equal(r.model, "deepseek/deepseek-flash");
+  assert.match(r.reason, /no preferred model/);
+});
+
+test("is deterministic", () => {
+  assert.deepEqual(pick("debug the failing test"), pick("debug the failing test"));
+});
+
+test("detects installed CLIs, ollama models, and the host model", () => {
+  const found = detectModels({
+    host: "claude-fable-5-2",
+    run: machine(["codex", "kimi"], "NAME ID SIZE MODIFIED\nqwen4:latest abc 1 GB now\nglm-5.4:q4 def 2 GB now\n"),
+  });
+  assert.deepEqual(found.map((m) => m.id), [
+    "claude-fable-5-2",
+    "openai/gpt-6.3-astra",
+    "moonshot/kimi-k3.1-pro",
+    "local/qwen4:latest",
+    "local/glm-5.4:q4",
+  ]);
+  assert.equal(found[0].host, true);
+  assert.ok(found.slice(3).every((m) => m.local));
+});
+
+test("detection returns nothing when no CLI or host is present", () => {
+  assert.deepEqual(detectModels({ run: machine([]) }), []);
+});
+
+test("interview options put the router's pick first and marked Recommended", () => {
+  const q = interviewOptions("implement a new endpoint", detectModels({ host: "gemini-3.8-flash", run: machine(["claude", "codex"]) }));
+  assert.equal(q.question, "Which model will run this?");
+  assert.equal(q.options[0].id, q.pick.model);
+  assert.equal(q.options.filter((o) => o.recommended).length, 1);
+  assert.equal(q.options[0].recommended, true);
+  assert.equal(q.detected, true);
+});
+
+test("interview offers catalog defaults when nothing is detected", () => {
+  const q = interviewOptions("rename the README heading", []);
+  assert.equal(q.detected, false);
+  assert.ok(q.options.length <= 5);
+  assert.equal(q.options[0].id, "anthropic/claude-sonnet-5-5");
+});
+
+test("route falls back to catalog defaults when no model is available", () => {
+  const pick = route("fix a bug", []);
+  assert.ok(pick.model);
+  assert.deepEqual(route("fix a bug", []), route("fix a bug"));
+});
+
+
+test("interview options are capped at 5, one per family, recommended first, and allow typing another model", () => {
+  const many = catalog.map((c) => c.id).concat(["local/qwen4:35b", "local/llama"]);
+  const q = interviewOptions("classify 5000 tickets in bulk", many);
+  assert.ok(q.options.length <= 5, "at most 5 options");
+  assert.equal(q.options[0].id, q.pick.model);
+  assert.equal(q.options[0].recommended, true);
+  const fams = q.options.map((o) => normalizeModel(o.id).family);
+  assert.equal(new Set(fams).size, fams.length, "one option per family");
+  assert.equal(new Set(q.options.map((o) => o.id)).size, q.options.length);
+  assert.match(q.other, /type another model/);
+});
