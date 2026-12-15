@@ -215,7 +215,8 @@ function parseArgs(argv) {
   // --task-file <path>: read the task from a file instead of argv or stdin.
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--models") {
-      if (!argv[i + 1]) {
+      const value = argv[i + 1];
+      if (!value || value.startsWith("--") || !value.split(",").some((s) => s.trim())) {
         console.error("--models needs a comma-separated list");
         process.exit(2);
       }
@@ -253,17 +254,14 @@ if (require.main === module) {
     console.log("Profile: " + p.profile);
   };
   if (opts.taskFile) {
-    // The task file is a short-lived temp file: delete it after reading, even if reading fails.
-    const fs = require("fs");
+    // Read-only: the caller owns the file and cleans it up.
     let text;
     try {
-      text = fs.readFileSync(opts.taskFile, "utf8");
+      text = require("fs").readFileSync(opts.taskFile, "utf8");
     } catch (err) {
       console.error("cannot read --task-file: " + err.message);
       process.exitCode = 1;
       return;
-    } finally {
-      fs.rmSync(opts.taskFile, { force: true });
     }
     run(text);
   }

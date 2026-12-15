@@ -187,17 +187,24 @@ test("--task-file rejects a missing or flag-looking path", () => {
   }
 });
 
-test("--task-file is deleted after reading, and on read failure", () => {
+test("--task-file never deletes the caller's file", () => {
   const cli = path.join(__dirname, "route-model.js");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "reprompter-task-"));
   const file = path.join(dir, "task.txt");
   fs.writeFileSync(file, "rename a variable");
   const ok = spawnSync(process.execPath, [cli, "--task-file", file, "--models", "openai/gpt-6-luna"], { encoding: "utf8" });
   assert.equal(ok.status, 0);
-  assert.equal(fs.existsSync(file), false);
-  const bad = spawnSync(process.execPath, [cli, "--task-file", dir, "--models", "openai/gpt-6-luna"], { encoding: "utf8" });
-  assert.equal(bad.status, 1);
+  assert.equal(fs.readFileSync(file, "utf8"), "rename a variable");
   fs.rmSync(dir, { recursive: true, force: true });
   const missing = spawnSync(process.execPath, [cli, "--task-file", path.join(dir, "nope.txt")], { encoding: "utf8" });
   assert.equal(missing.status, 1);
 });
+
+test("--models rejects a missing, flag-looking, or empty list", () => {
+  const cli = path.join(__dirname, "route-model.js");
+  for (const args of [["--models"], ["--models", "--json"], ["--models", " , "]]) {
+    const r = spawnSync(process.execPath, [cli, ...args], { encoding: "utf8", input: "" });
+    assert.equal(r.status, 2, args.join(" "));
+  }
+});
+

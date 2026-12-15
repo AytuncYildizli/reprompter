@@ -1,3 +1,9 @@
+## v14.0.4 follow-up — simpler One-Shot routing, read-only task file
+
+- The One-Shot lane now triggers only when the message starts with a trigger phrase, `/oneshot`, or `one-shot:`. Quote scanning and its inch-mark special cases are removed.
+- `route-model.js --task-file` no longer deletes the file; the agent removes its private temp directory after routing (best effort).
+- `--models` rejects missing, flag-looking, or empty values.
+
 ## v14.0.4 (2026-12-15) — Routing hardening
 
 - `route-model.js --task-file` deletes the temp task file after reading it, including when reading fails. A missing or flag-looking `--task-file` value, or a missing `--models` value, exits with a clear error.
