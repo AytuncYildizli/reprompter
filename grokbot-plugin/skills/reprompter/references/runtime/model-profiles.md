@@ -7,8 +7,6 @@ Two kinds of guidance live here:
 - **Prompt text** changes what you write into the emitted prompt.
 - **API settings** (effort, thinking level, structured output, caching) are not prompt text. When relevant, mention the recommended setting to the user in one line *outside* the copyable prompt. Never paste API parameters into the prompt body.
 
-<a id="rules-for-every-current-model"></a>
-
 ## Rules for every current model
 
 1. **No chain-of-thought scaffolding.** Current models reason internally. Do not add "think step by step", "show your reasoning", "let's think step by step", or a fixed reasoning plan. State the goal, the constraints, and how the result is checked. (RePrompter already does this: see "Reasoning-friendly prompting" in SKILL.md.)

@@ -4,7 +4,8 @@
 // effort, with a one-line reason. Deterministic rules table; no network calls.
 // Also builds the interview question "Which model will run this?" from models detected
 // on the machine (best effort, no network).
-// usage: node scripts/route-model.js "<task text>" [--host <model>] [--models a,b] [--json]
+// usage: node scripts/route-model.js [--host <model>] [--models a,b] [--json]
+// Task text is read from stdin (e.g. a quoted heredoc); argv text still works.
 
 const { spawnSync } = require("node:child_process");
 const { DEFAULT_MODEL_CATALOG } = require("./capability-policy");
@@ -19,7 +20,7 @@ const FAMILIES = {
   deepseek: { setting: "reasoning_effort", levels: ["low", "high", "max"] },
   moonshot: { setting: "thinking", levels: ["off", "on"] },
   zhipu: { setting: "reasoning_effort", levels: ["low", "high", "max"] },
-  local: { setting: "thinking", levels: ["off", "on"] },
+  // local models with no recognizable family: no generic thinking toggle, use the model default.
 };
 
 // First matching rule wins; order matters.
@@ -57,26 +58,26 @@ const EFFORT = {
 };
 
 function familyOf(id, local) {
-  if (local || /^local\//.test(id)) return "local";
+  const localId = local || /^local\//.test(id);
+  if (localId) id = id.replace(/^local\//, "");
   const provider = id.includes("/") ? id.split("/")[0] : "";
   if (Object.hasOwn(FAMILIES, provider)) return provider;
   const s = id.toLowerCase();
   if (/claude/.test(s)) return "anthropic";
-  if (/gpt|^o\d/.test(s)) return "openai";
+  if (/(^|[^a-z])gpt(?!q)|^o\d/.test(s)) return "openai";
   if (/gemini/.test(s)) return "google";
   if (/grok/.test(s)) return "xai";
   if (/qwen/.test(s)) return "qwen";
   if (/deepseek/.test(s)) return "deepseek";
   if (/kimi/.test(s)) return "moonshot";
   if (/glm/.test(s)) return "zhipu";
-  if (/llama|mistral|gemma|phi/.test(s)) return "local";
-  return "unknown";
+  return localId ? "local" : "unknown";
 }
 
 function normalizeModel(entry) {
   const m = typeof entry === "string" ? { id: entry } : { ...entry };
   m.local = Boolean(m.local) || /^local\//.test(m.id);
-  m.family = m.family && Object.hasOwn(FAMILIES, m.family) ? m.family : familyOf(m.id, m.local);
+  m.family = typeof m.family === "string" && Object.hasOwn(FAMILIES, m.family) ? m.family : familyOf(m.id, m.local);
   return m;
 }
 
@@ -131,11 +132,13 @@ function interviewOptions(text, available) {
   // one per family. The user can always type a model that is not listed.
   const score = (m) => (DEFAULT_MODEL_CATALOG.find((c) => matches(m, c.id)) || { reasoning: 0 }).reasoning;
   const chosen = models.find((m) => m.id === pick.model) || models[0];
-  const families = new Set([chosen.family]);
-  const rest = [];
+  // Keep the host model even when it shares a family with the pick.
+  const host = models.find((m) => m.host && m.id !== chosen.id);
+  const families = new Set(host ? [chosen.family, host.family] : [chosen.family]);
+  const rest = host ? [host] : [];
   for (const m of [...models].sort((a, b) => score(b) - score(a))) {
     if (rest.length >= MAX_INTERVIEW_OPTIONS - 1) break;
-    if (m.id === chosen.id || families.has(m.family)) continue;
+    if (m.id === chosen.id || (host && m.id === host.id) || families.has(m.family)) continue;
     families.add(m.family);
     rest.push(m);
   }

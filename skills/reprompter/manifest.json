@@ -10,15 +10,15 @@
   },
   "source": {
     "root_skill": "SKILL.md",
-    "root_skill_sha256": "470d4598f45283745d33ba2b489197c7807bb61593ca130889a1f34ef2357d79",
+    "root_skill_sha256": "ed5d97b497d75d4bc1e8c88ae5f3b0f565d25ee7a076f4617ac3d8e9685dd43a",
     "sanitizer": "scripts/hermes-sanitizer.json",
     "sanitizer_sha256": "de460d32dea69d7c8a80a52cd93c1d20b980cd0f542e43a0ff44869657cfbce0"
   },
   "files": [
     {
       "path": "SKILL.md",
-      "source_sha256": "470d4598f45283745d33ba2b489197c7807bb61593ca130889a1f34ef2357d79",
-      "generated_sha256": "7401c1afe4fba12fd16b27a55995e6c55da7ec8d2468be066ad594ddbbf9a7d6"
+      "source_sha256": "ed5d97b497d75d4bc1e8c88ae5f3b0f565d25ee7a076f4617ac3d8e9685dd43a",
+      "generated_sha256": "6bdd9b69aefdd81fd98057d4c8eb5b23af039648cc1a371d4bb450abb3552f9a"
     },
     {
       "path": "references/api-template.md",
@@ -87,8 +87,8 @@
     },
     {
       "path": "references/runtime/model-profiles.md",
-      "source_sha256": "8633e660096e7d790c8d9e93fca87c348b53b83b5cf481089aa3828bcee6bfd7",
-      "generated_sha256": "8633e660096e7d790c8d9e93fca87c348b53b83b5cf481089aa3828bcee6bfd7"
+      "source_sha256": "f521948a80a2297826735b81ab75c8f8eace5fae5d88731b7eff23b176989276",
+      "generated_sha256": "f521948a80a2297826735b81ab75c8f8eace5fae5d88731b7eff23b176989276"
     },
     {
       "path": "references/security-template.md",

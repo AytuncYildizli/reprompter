@@ -46,7 +46,9 @@ function routeIntent(input, options = {}) {
   if (!text) {
     return { mode: "single", profile: "single", hits: [], reason: "empty-input" };
   }
-  const hit = ONESHOT_LANE_TRIGGERS.find((trigger) => hasPhrase(text, trigger));
+  // A trigger quoted as content does not switch lanes.
+  const unquoted = text.replace(/"[^"]*"|`[^`]*`|\u201c[^\u201d]*\u201d|\u2018[^\u2019]*\u2019|(^|[^a-z0-9])'[^']*'(?![a-z0-9])/g, " ");
+  const hit = ONESHOT_LANE_TRIGGERS.find((trigger) => hasPhrase(unquoted, trigger));
   if (hit) {
     return { mode: "oneshot", profile: "oneshot", hits: [hit], reason: "oneshot-lane-trigger" };
   }

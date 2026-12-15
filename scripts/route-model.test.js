@@ -119,3 +119,28 @@ test("interview options are capped at 5, one per family, recommended first, and 
   assert.equal(new Set(q.options.map((o) => o.id)).size, q.options.length);
   assert.match(q.other, /type another model/);
 });
+
+test("host model stays in the options when it shares a family with the recommended pick", () => {
+  const avail = detectModels({ host: "claude-opus-5-5", run: machine(["claude"]) });
+  const q = interviewOptions("rename a variable", avail);
+  assert.notEqual(q.pick.model, "claude-opus-5-5");
+  assert.ok(q.options.some((o) => o.id === "claude-opus-5-5"), JSON.stringify(q.options));
+  assert.ok(q.options.length <= 5);
+});
+
+test("local models use the served family setting; unknown local models get no generic thinking toggle", () => {
+  assert.deepEqual(route("classify 5000 tickets in bulk", ["local/qwen4:35b"]).effort, { setting: "reasoning_effort", value: "low" });
+  const r = route("implement a new endpoint", ["local/llama"]);
+  assert.equal(r.effort.value, "default");
+  assert.notEqual(r.effort.setting, "thinking");
+});
+
+test("a non-string family is ignored", () => {
+  const r = route("classify 5000 tickets in bulk", [{ id: "local/llama", family: ["local"] }, "openai/gpt-6-luna"]);
+  assert.equal(r.model, "local/llama");
+});
+
+test("a local quantization tag like gptq is not read as the OpenAI family", () => {
+  assert.equal(normalizeModel("local/gemma3:gptq").family, "local");
+  assert.equal(normalizeModel("local/gpt-oss:20b").family, "openai");
+});
