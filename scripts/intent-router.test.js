@@ -64,3 +64,8 @@ test("apostrophes inside single quotes and inch marks do not break quote handlin
   assert.equal(routeIntent("reprompt this: explain what 'one-shot this when you're ready' means").mode, "single");
   assert.equal(routeIntent('cut the 8" board, one-shot this shelf, 10" wide').mode, "oneshot");
 });
+
+test("a quoted phrase ending in a number, or containing 'em, stays quoted", () => {
+  assert.equal(routeIntent('reprompt this: explain what "one-shot this 2" means').mode, "single");
+  assert.equal(routeIntent("reprompt this: explain 'give 'em one-shot this' here").mode, "single");
+});

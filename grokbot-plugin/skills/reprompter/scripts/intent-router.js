@@ -54,8 +54,7 @@ function stripQuoted(text) {
     let j = i + 1;
     for (; j < text.length; j++) {
       if (text[j] !== close) continue;
-      if (c === '"' && digit(text[j - 1])) continue;
-      if (c === "'" && word(text[j - 1]) && word(text[j + 1])) continue;
+      if (c === "'" && word(text[j + 1])) continue;
       break;
     }
     if (j >= text.length) { out += c; continue; }
