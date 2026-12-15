@@ -250,3 +250,12 @@ test("summarize many/all still counts as cheap/bulk", () => {
 test("a coding task that mentions logs stays agentic coding", () => {
   assert.equal(pick("implement an endpoint to query audit logs").taskType, "agentic coding");
 });
+
+test("coding requests that mention summarizing or triage stay agentic coding", () => {
+  assert.equal(pick("implement a summarization endpoint with tests").taskType, "agentic coding");
+  assert.equal(pick("refactor the incident triage service").taskType, "agentic coding");
+});
+
+test("a compound implementation request that fixes a bug stays high effort", () => {
+  assert.equal(pick("implement a new endpoint and fix a bug in its caller").effort.value, "high");
+});

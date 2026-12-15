@@ -157,7 +157,10 @@ function interviewOptions(text, available) {
 }
 
 function classifyTask(text) {
-  return TASK_TYPES.find((t) => t.re.test(text)) || DEFAULT_TYPE;
+  const coding = TASK_TYPES.find((t) => t.type === "agentic coding").re;
+  // A coding request that merely mentions summarizing or triage is still coding.
+  const hit = TASK_TYPES.find((t) => t.re.test(text) && !(t.type === "cheap/bulk" && coding.test(text)));
+  return hit || DEFAULT_TYPE;
 }
 
 function effortFor(model, wanted) {
@@ -182,7 +185,8 @@ function matches(model, pref) {
 
 // A plain bug fix without a complexity signal does not need high effort.
 const COMPLEX = /\b(intermittent|race|deadlock|flaky|sometimes|across|architecture|security|performance|memory leak|production|bazen)\b|multi[- ]file/i;
-const isSimpleFix = (text) => /\b(fix|düzelt)\b/i.test(text) && /\bbugs?\b/i.test(text) && !COMPLEX.test(text);
+const isSimpleFix = (text) => /\b(fix|düzelt)\b/i.test(text) && /\bbugs?\b/i.test(text) && !COMPLEX.test(text)
+  && !/\b(implement|build|refactor|migrat(e|ion)|add|write|and)\b/i.test(text);
 
 function route(text, models, host) {
   if (!models || !models.length) models = CATALOG_DEFAULTS();
