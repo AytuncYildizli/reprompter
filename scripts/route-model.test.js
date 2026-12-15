@@ -136,6 +136,7 @@ test("local models use the served family setting; unknown local models get no ge
 });
 
 test("a non-string family is ignored", () => {
+  assert.equal(normalizeModel({ id: "some-model", family: ["openai"] }).family, "unknown");
   const r = route("classify 5000 tickets in bulk", [{ id: "local/llama", family: ["local"] }, "openai/gpt-6-luna"]);
   assert.equal(r.model, "local/llama");
 });
@@ -143,4 +144,13 @@ test("a non-string family is ignored", () => {
 test("a local quantization tag like gptq is not read as the OpenAI family", () => {
   assert.equal(normalizeModel("local/gemma3:gptq").family, "local");
   assert.equal(normalizeModel("local/gpt-oss:20b").family, "openai");
+});
+
+test("family: local marks the model as local", () => {
+  assert.equal(normalizeModel({ id: "my-model", family: "local" }).local, true);
+  assert.equal(route("classify 5000 tickets in bulk", [{ id: "my-model", family: "local" }, "openai/gpt-6-luna"]).model, "my-model");
+});
+
+test("chatgpt ids are OpenAI", () => {
+  assert.equal(normalizeModel("chatgpt-4o-latest").family, "openai");
 });

@@ -59,3 +59,8 @@ test("a One-Shot phrase inside quotes does not switch lanes", () => {
   assert.equal(routeIntent("reprompt this: explain what 'one-shot this' means").mode, "single");
   assert.equal(routeIntent("don't polish it, one-shot this landing page").mode, "oneshot");
 });
+
+test("apostrophes inside single quotes and inch marks do not break quote handling", () => {
+  assert.equal(routeIntent("reprompt this: explain what 'one-shot this when you're ready' means").mode, "single");
+  assert.equal(routeIntent('cut the 8" board, one-shot this shelf, 10" wide').mode, "oneshot");
+});

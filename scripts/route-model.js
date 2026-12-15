@@ -64,7 +64,7 @@ function familyOf(id, local) {
   if (Object.hasOwn(FAMILIES, provider)) return provider;
   const s = id.toLowerCase();
   if (/claude/.test(s)) return "anthropic";
-  if (/(^|[^a-z])gpt(?!q)|^o\d/.test(s)) return "openai";
+  if (/chatgpt|(^|[^a-z])gpt(?!q)|^o\d/.test(s)) return "openai";
   if (/gemini/.test(s)) return "google";
   if (/grok/.test(s)) return "xai";
   if (/qwen/.test(s)) return "qwen";
@@ -76,7 +76,7 @@ function familyOf(id, local) {
 
 function normalizeModel(entry) {
   const m = typeof entry === "string" ? { id: entry } : { ...entry };
-  m.local = Boolean(m.local) || /^local\//.test(m.id);
+  m.local = Boolean(m.local) || /^local\//.test(m.id) || m.family === "local";
   m.family = typeof m.family === "string" && Object.hasOwn(FAMILIES, m.family) ? m.family : familyOf(m.id, m.local);
   return m;
 }

@@ -38,6 +38,33 @@ function hasPhrase(text, phrase) {
   return new RegExp("(^|[^a-z0-9])" + escapeRegExp(phrase) + "(?=$|[^a-z0-9])").test(text);
 }
 
+// Drop quoted spans so a trigger quoted as content does not count. A double quote
+// right after a digit is an inch mark (8"), and an apostrophe between letters
+// (you're) is not a closing single quote.
+function stripQuoted(text) {
+  const word = (c) => c !== undefined && /[a-z0-9]/.test(c);
+  const digit = (c) => c !== undefined && /\d/.test(c);
+  const pairs = { '"': '"', "`": "`", "\u201c": "\u201d", "\u2018": "\u2019", "'": "'" };
+  let out = "";
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    const close = pairs[c];
+    const skip = !close || (c === '"' && digit(text[i - 1])) || (c === "'" && word(text[i - 1]));
+    if (skip) { out += c; continue; }
+    let j = i + 1;
+    for (; j < text.length; j++) {
+      if (text[j] !== close) continue;
+      if (c === '"' && digit(text[j - 1])) continue;
+      if (c === "'" && word(text[j - 1]) && word(text[j + 1])) continue;
+      break;
+    }
+    if (j >= text.length) { out += c; continue; }
+    out += " ";
+    i = j;
+  }
+  return out;
+}
+
 function routeIntent(input, options = {}) {
   const text = normalize(input);
   if (text && options.forceSingle === true) {
@@ -47,7 +74,7 @@ function routeIntent(input, options = {}) {
     return { mode: "single", profile: "single", hits: [], reason: "empty-input" };
   }
   // A trigger quoted as content does not switch lanes.
-  const unquoted = text.replace(/"[^"]*"|`[^`]*`|\u201c[^\u201d]*\u201d|\u2018[^\u2019]*\u2019|(^|[^a-z0-9])'[^']*'(?![a-z0-9])/g, " ");
+  const unquoted = stripQuoted(text);
   const hit = ONESHOT_LANE_TRIGGERS.find((trigger) => hasPhrase(unquoted, trigger));
   if (hit) {
     return { mode: "oneshot", profile: "oneshot", hits: [hit], reason: "oneshot-lane-trigger" };

@@ -1,4 +1,4 @@
-# SPLIT-MAP: root `SKILL.md` (v14.0.0) → `grokbot-plugin/`
+# SPLIT-MAP: root `SKILL.md` (v14.0.2) → `grokbot-plugin/`
 
 Each row maps a root `SKILL.md` heading to where its text lives. Paths are relative to `grokbot-plugin/skills/`. Mode skills copy their root sections verbatim; the only edits are the plugin-local frontmatter, the title, and a pointer line naming the sibling skills.
 
