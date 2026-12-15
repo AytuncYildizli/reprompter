@@ -126,6 +126,8 @@ function main() {
   writeJson(path.join(PLUGIN_DIR, "hooks", "hooks.json"), { hooks: {} });
 
   copyFile("SKILL.md", path.join("skills", "reprompter", "SKILL.md"));
+  // SKILL.md "Test scenarios" points at TESTING.md; ship it so the reference resolves.
+  copyFile("TESTING.md", path.join("skills", "reprompter", "TESTING.md"));
   copyTree("references", path.join("skills", "reprompter", "references"));
   copyTree("scripts", path.join("skills", "reprompter", "scripts"), isPluginScriptFile);
 
