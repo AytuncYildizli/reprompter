@@ -53,7 +53,7 @@ Users learn two sentences. Everything else is machinery underneath them.
 | Trigger | Load |
 |---|---|
 | reprompt / improve a prompt (interview, scoring, templates) | `../reprompter-improve/SKILL.md` |
-| one-shot / Build triggers; or Improve's router picks outcome-prose | `../reprompter-oneshot/SKILL.md` |
+| one-shot / Build triggers only when the message starts with the trigger phrase, `/oneshot`, or `one-shot:`; or Improve's router picks outcome-prose | `../reprompter-oneshot/SKILL.md` |
 | `/goal`, `before /goal`, `for /goal`, "Codex /goal", "Claude Code /goal", "Hermes /goal", improve a goal prompt | `../reprompter-goal/SKILL.md`, after `reprompter-improve` |
 
 ## Shared references
