@@ -16,6 +16,6 @@ compatibility: |
   `/goal` preflight mode works on Codex CLI (any version exposing the `goals` feature), Claude Code CLI v2.1.139+, and Hermes Agent; all three runtimes accept the same `/goal <objective>` shape. Disabled on Claude surfaces without `/goal` support, OpenClaw, and Grok CLI.
 metadata:
   author: AytuncYildizli
-  version: 13.5.0
+  version: 14.0.0
 ---
 ```
