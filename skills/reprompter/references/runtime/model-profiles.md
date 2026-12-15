@@ -7,6 +7,8 @@ Two kinds of guidance live here:
 - **Prompt text** changes what you write into the emitted prompt.
 - **API settings** (effort, thinking level, structured output, caching) are not prompt text. When relevant, mention the recommended setting to the user in one line *outside* the copyable prompt. Never paste API parameters into the prompt body.
 
+<a id="rules-for-every-current-model"></a>
+
 ## Rules for every current model
 
 1. **No chain-of-thought scaffolding.** Current models reason internally. Do not add "think step by step", "show your reasoning", "let's think step by step", or a fixed reasoning plan. State the goal, the constraints, and how the result is checked. (RePrompter already does this: see "Reasoning-friendly prompting" in SKILL.md.)
@@ -15,6 +17,8 @@ Two kinds of guidance live here:
 4. **Plain emphasis.** Use capitals (`MUST`, `CRITICAL`) only for safety or contract boundaries; aggressive emphasis makes current models over-comply or over-trigger tools.
 5. **Delegation is expectation-setting, not a standing order.** Say when a helper is worth starting and what it costs; do not tell the model to always fan out or delegate.
 6. **Cache-friendly layout for reusable prompts.** Put the stable part first (role, standing rules, reference material, examples) and the part that changes per request (the task input) last. Keep the stable prefix byte-identical between runs; a timestamp or request id near the top defeats prefix caching.
+
+<a id="anthropic"></a>
 
 ## Anthropic — Claude Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5
 
@@ -27,6 +31,8 @@ Two kinds of guidance live here:
 - Claude Mythos 5.2 has the same specs as Fable 5.2 but is limited to organizations verified through Anthropic's programs; treat "Mythos" targets like Fable 5.2.
 - Guides: [Prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices), [Prompting Claude Fable 5.2](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2), [Models overview](https://platform.claude.com/docs/en/about-claude/models/overview), [Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching).
 
+<a id="openai"></a>
+
 ## OpenAI — GPT-6.3 Astra, GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna
 
 - Reasoning effort: `low`, `medium`, `high`, `xhigh`, `max` (Terra and Luna also accept `none`). GPT-6.3 Astra adds a persistent reasoning mode for very long tasks.
@@ -36,6 +42,8 @@ Two kinds of guidance live here:
 - GPT-6.3 Astra does not support Pro mode or Ultrafast mode.
 - Guides: [Using GPT-6.3](https://developers.openai.com/api/docs/guides/latest-model), [Models](https://developers.openai.com/api/docs/models), [Keep the prefix unchanged (caching)](https://developers.openai.com/api/docs/guides/keep-prefix-unchanged).
 
+<a id="google"></a>
+
 ## Google — Gemini 4 Carbon, Neon, Hydrogen; Gemini 3.8 Flash
 
 - `gemini-4-argon` is deprecated as of 15 Dec 2026 and routes to `gemini-4-carbon`. Use Carbon for the strongest reasoning, Neon for faster responses, Hydrogen for fast everyday coding.
@@ -43,11 +51,15 @@ Two kinds of guidance live here:
 - Start with general, outcome-first instructions; add explicit steps only if the first attempt misses. Few-shot examples help with format.
 - Guides: [Models](https://ai.google.dev/gemini-api/docs/models), [Gemini thinking](https://ai.google.dev/gemini-api/docs/thinking), [Prompt design strategies](https://ai.google.dev/gemini-api/docs/prompting-strategies), [Thinking prompting guide](https://docs.cloud.google.com/gemini/platform/models/capabilities/thinking/prompting-guide).
 
+<a id="xai"></a>
+
 ## xAI — Grok 4.7
 
 - `reasoning_effort`: `low`, `medium`, `high` (default), `xhigh`. Reasoning cannot be turned off on 4.7 (`none` returns an error; only 4.3 accepted it).
 - Supports function calling and structured outputs. Context window 500k tokens.
 - Guides: [Grok 4.7](https://docs.grok.com/developers/models/grok-4.7), [Reasoning](https://docs.grok.com/developers/model-capabilities/text/reasoning), [Models](https://docs.grok.com/developers/models).
+
+<a id="qwen"></a>
 
 ## Qwen — Qwen4-Max (hosted), Qwen4-35B-A3B (open weight, runs locally)
 
@@ -56,6 +68,8 @@ Two kinds of guidance live here:
 - Local runtimes for Qwen4-35B-A3B: Ollama (`ollama run qwen4`), llama.cpp, vLLM, SGLang, MLX.
 - Guides: [Qwen4-Max](https://docs.qwencloud.com/developer-guides/getting-started/latest-model), [Thinking](https://docs.qwencloud.com/developer-guides/text-generation/thinking), [Qwen4 release post](https://huggingface.co/blog/qwen4), [Ollama qwen4](https://ollama.com/library/qwen4).
 
+<a id="deepseek"></a>
+
 ## DeepSeek — DeepSeek-V4.1-Flash (API name `deepseek-flash`), DeepSeek-V4-Pro
 
 - Thinking is on by default. OpenAI-format calls use `{"thinking": {"type": "enabled/disabled"}}` plus `reasoning_effort` `low`, `high`, `max`; the Responses API uses `reasoning.effort` (`none` disables thinking).
@@ -63,16 +77,22 @@ Two kinds of guidance live here:
 - With tool calls, pass prior `reasoning_content` back on later turns.
 - Guides: [Thinking Mode](https://api-docs.deepseek.com/guides/thinking_mode/), [Models & Pricing](https://api-docs.deepseek.com/quick_start/pricing).
 
+<a id="kimi"></a>
+
 ## Kimi — Kimi K3.1 Pro
 
 - `kimi-k3.1-pro`: hybrid thinking, on by default, 1M context.
 - Kimi's prompt guide favors clear instructions, a role, delimiters (XML tags, headings, triple quotes) between input parts, examples, and explicit output length. Its "define the steps" advice is about task decomposition, not asking the model to reveal its reasoning; prefer outcome and checks for reasoning work.
 - Guides: [Model list](https://platform.kimi.ai/docs/models), [Best practices for prompts](https://platform.kimi.ai/docs/guide/prompt-best-practice).
 
+<a id="glm"></a>
+
 ## GLM — GLM-5.4
 
 - `glm-5.4`: deep thinking is forced on (`thinking: {type: "enabled"}`; disabling returns an error). Depth is `reasoning_effort` `low`, `high`, or `max` (default).
 - Guides: [GLM-5.4](https://docs.z.ai/guides/llm/glm-5.4), [Migrate to GLM-5.4](https://docs.z.ai/guides/overview/migrate-to-glm-new).
+
+<a id="local"></a>
 
 ## Local OpenAI-compatible servers
 

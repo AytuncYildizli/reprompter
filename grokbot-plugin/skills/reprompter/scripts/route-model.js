@@ -81,6 +81,11 @@ function normalizeModel(entry) {
 }
 
 const MAX_INTERVIEW_OPTIONS = 5;
+// Anchor ids placed above the family headings in references/runtime/model-profiles.md.
+const PROFILE_ANCHORS = {
+  anthropic: "anthropic", openai: "openai", google: "google", xai: "xai", qwen: "qwen",
+  deepseek: "deepseek", moonshot: "kimi", zhipu: "glm", local: "local",
+};
 const CATALOG_DEFAULTS = () => DEFAULT_MODEL_CATALOG.map((m) => normalizeModel({ id: m.id }));
 
 // CLI on PATH -> the model family it usually runs. opencode is multi-provider, so it is
@@ -195,7 +200,7 @@ function route(text, models) {
     family: chosen.family,
     effort,
     reason,
-    profile: "references/runtime/model-profiles.md#" + chosen.family,
+    profile: "references/runtime/model-profiles.md#" + (PROFILE_ANCHORS[chosen.family] || "rules-for-every-current-model"),
   };
 }
 

@@ -12,7 +12,7 @@
     "check:plugin-package": "bash scripts/check-plugin-package.sh",
     "check:hermes-guard": "bash scripts/check-hermes-guard.sh",
     "test:intent-router": "node --test scripts/intent-router.test.js",
-    "test:route-model": "node --test scripts/route-model.test.js",
+    "test:route-model": "node --test scripts/route-model.test.js scripts/route-model-anchors.test.js",
     "test:capability-policy": "node --test scripts/capability-policy.test.js",
     "test:artifact-evaluator": "node --test scripts/artifact-evaluator.test.js",
     "test:goal-command": "node --test scripts/goal-command.test.js",
