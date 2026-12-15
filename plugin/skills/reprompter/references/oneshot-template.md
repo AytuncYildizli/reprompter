@@ -13,7 +13,7 @@ Ask using the runtime's normal question mechanism (`AskUserQuestion` on Claude C
 1. **"What are you making?"** — usually already in the raw prompt; skip if clear. → fills `[what you want]`
 2. **"Anything it should feel like?"** — name a real game/app/site, "describe it instead", or "no reference". → fills `[the best known example]`, `[what good looks like]`. Three rules: (a) always ask if they have anything the agent can actually *look at* — screenshots, a link, a file — and include whatever they give in the prompt; an inspectable reference beats a remembered one every time. (b) If you know the named reference only shallowly, say so, and ask for the two or three things it should copy from it — put those in the prompt instead of the name alone, because a shallowly-known reference yields generic output and only you can see that coming. (c) If they have no reference, do not invent one: ask for two or three concrete things that would make it good, and open the prompt with "It should be **[trait]**, **[trait]** and **[trait]**" in place of "at the level of ...".
 3. **"What are you building it with?"** — Browser/web · Phone app · Desktop · Game engine · Something else, describe it · Not sure, pick for me. For a CLI or a service, get the language and how it is run; for a non-software artifact (a report, a deck) the "running product" the checker inspects is the rendered document, and performance-style conditions do not apply. → fills `[your tool or stack]`
-4. **"How far should it go?"** — ask this last, and only once the one-prompt-vs-team decision (see "Split across a team") is settled, because team execution rules maximal out. — **Finish in one session (default)** · **Go maximal — hours of babysitting, and depending on your plan it can eat your session or weekly cap**. See "Two modes" below. Ask which agent they will paste into if they choose maximal (the runtime line) or if you cannot otherwise tell whether their agent can run helpers — the helper wording below depends on that in **both** modes. When you cannot confirm it, use the no-helper wording rather than guessing.
+4. **"How far should it go?"** — ask this last. — **Finish in one session (default)** · **Go maximal — hours of babysitting, and depending on your plan it can eat your session or weekly cap**. See "Two modes" below. Ask which agent they will paste into if they choose maximal (the runtime line) or if you cannot otherwise tell whether their agent can run helpers — the helper wording below depends on that in **both** modes. When you cannot confirm it, use the no-helper wording rather than guessing.
 
 Derive the rest yourself and show it for confirmation rather than asking: the quality word (`[top tier]`), the two seed areas, and the done-list. Pull must-have features from the user's own words. If the ask carries a load-bearing negative — something that must NOT happen ("never touch auth", "do not add dependencies", "keep the existing API") — capture it verbatim and fill `[hard negative]`; if there is none, drop that sentence from whichever body you emit. Both bodies carry it — a load-bearing negative must survive into a maximal run too. This is the home for constraints in the prose shape.
 
@@ -135,21 +135,6 @@ Do not promise it matches the reference. The public run behind this shape was re
 
 *This lands at a strong working prototype — expect to keep iterating after it stops.*
 
-## Split across a team
-
-**Team execution is default-mode only.** It needs a done-list to become the team's success criteria, and maximal mode deliberately has none — so if the user wants a team, use the default (done-list) prompt, never the maximal one. Decide one-prompt-vs-team before offering maximal.
-
-If the user asks for a team — or says yes when the ask clearly spans 2+ independent domains — do not emit the one-prompt form. Hand the finished brief to Repromptverse (SKILL.md "Team execution") with this mapping:
-
-- the enumerated **work areas** → **2-5 agent scopes** (Repromptverse's cap): group related areas so each agent owns a coherent, non-overlapping slice, and name one agent as integrator for cross-cutting concerns;
-- the **done-list** → the team's success criteria, split per agent by area. Carry the measurement rules across with it: any criterion that is measured rather than looked at keeps the conditions it is measured under, and the evaluator calibrates any check it scripts against a known-good and a known-bad case before reporting a pass. Carry the unverified outcome across too: a criterion whose target conditions the evaluator cannot reproduce is recorded unverified with the condition named, not left blocking the phase and not passed under a substitute configuration;
-- the **harsh checker** → the Phase-4 evaluator (separate from every builder, "neither passes" allowed). Be honest about the gap: standard Repromptverse Phase 4 reads each agent's report/artifact *file* and scores against criteria — it does not by default run the built product and judge live pixels the way the one-prompt path's checker does. If the artifacts are runnable and live inspection matters, say so in the per-agent success criteria ("the evaluator must run the built file, not read a summary") so the evaluator actually exercises them. Integration is the same trap as the smoothing pass: whatever the integrator changes has to be re-checked after it changes it, or the delivered whole is unverified even though every part passed.
-- the **smoothing pass** → the synthesis step after all agents complete. Again mind the gap: default synthesis composes the agents' reported outputs; a code-level integration pass that reconciles the separate pieces into one coherent artifact is extra work you must ask for explicitly in the synthesis instruction, not something the report-merge gives you for free.
-
-Net: the one-prompt path gets live-artifact checking and code smoothing for free; the team path gets parallelism and per-area ownership but you must spell out live inspection and integration, or you get report-level evaluation and text synthesis.
-
-This does not add a fifth question. Before question 4, if the ask clearly spans 2+ independent domains, the user hears one extra sentence: "This splits well across a team — run it as N agents instead of one prompt?" Default remains one prompt; the team path is for when the user wants it or the domains genuinely don't touch.
-
 ## When to use
 
 - "one-shot this", "one-shot a X", "tek promptla", "tek seferde", "vibe a game", "build me a whole app/game/site"
@@ -159,5 +144,4 @@ This does not add a fifth question. Before question 4, if the ask clearly spans 
 ## When not to use
 
 - A bounded task → Improve (spec-XML).
-- They want a standalone team for an audit or operator-owned work (not a from-scratch build) → Repromptverse directly. A team that builds a whole thing is this intent with "split across a team".
 - No checkable finished state (open-ended research, audits) — the done-list cannot be written, so the run cannot end.

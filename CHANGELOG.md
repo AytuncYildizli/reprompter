@@ -1,3 +1,24 @@
+## v14.0.0 (2026-12-15) — Breaking: removed team, workflow, reverse and relay modes
+
+RePrompter is now two intents only: **Improve** (interview → structured prompt → quality score, with quick mode, task types/templates, target-model profiles and the interview question "Which model will run this?") and **Build / One-Shot**, plus the `/goal` command card as an Improve output format.
+
+### Removed
+
+- **Repromptverse teams.** The team execution sections, dimension interview, Agent Cards, the swarm / Repromptverse / team-brief templates, `scripts/repromptverse-runtime.js`, the team runtime notes, the Repromptverse settings section, and the Hermes/Grok team support sections.
+- **Workflow script mode.** The `.workflow.js` output format, `scripts/workflow-command.js`, `workflow-template.md` and `runtime/claude-workflow-runtime.md`.
+- **Reverse Reprompter.** Reverse extraction, `scripts/reverse-engineer.js` and `reverse-template.md`.
+- **Headless-relay delivery.** The post-output relay step.
+- **Advanced features block.** Prompt Flywheel and fleet sync, telemetry/observability, runtime feature flags, strict artifact gate, the old capability-policy routing, budgeted layered context, pattern library, closed-loop quality, auto-detect complexity, and the plugin migration nudge, with their scripts, tests and benchmarks.
+
+All removed features remain available in git history (v13.5.0 and earlier).
+
+### Kept, in smaller form
+
+- Reasoning-friendly prompting, output format control and uncertainty handling are now one line each under "Context altitude and budget".
+- `scripts/capability-policy.js` keeps only the model catalog that `scripts/route-model.js` reads.
+- The version self-check (`scripts/version-check.js`) stays for copy-based installs; see "Install notes".
+- The Codex and Hermes runtime references keep their `/goal` preflight notes.
+
 ## v13.5.0 (2026-12-15) — Pruned ambient gate, model routing
 
 ### Removed

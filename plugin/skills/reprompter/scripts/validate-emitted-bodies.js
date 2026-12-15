@@ -3,14 +3,13 @@
  * Invariants for every emission path in the Build intent - One-Shot and the design
  * loop.
  *
- * The One-Shot template has three emission paths (default body, maximal body,
- * team mapping) and every rule has to reach all of them. Six review rounds on
+ * The One-Shot template has three emission paths (default body, maximal body) and every rule has to reach all of them. Six review rounds on
  * v13.1.0 found the same class of defect five times: a rule added to the default
  * body while the maximal body silently kept the old behaviour. validate:templates
  * skips this file (it is prose by design), so nothing caught it.
  *
  * This asserts that what the lane calls a hard rule is present in the text a user
- * actually pastes: both emitted bodies, the worked example, the team mapping, and
+ * actually pastes: both emitted bodies, the worked example, and
  * the no-helper fallback (which has to name every helper reference it replaces).
  *
  * Calibrated against known-bad copies before being trusted, per the rule it enforces.
@@ -109,17 +108,6 @@ check('worked example', WORKED, [
   ['checker judges against the checklist, not the reference', /against the checklist/i],
 ]);
 
-// The team mapping is the third emission path: it hands the brief to Repromptverse
-// instead of emitting a one-prompt body, so the same rules have to survive the handoff.
-const TEAM = section('## Split across a team');
-check('team mapping', TEAM, [
-  ['measured criteria keep their conditions', /conditions/i],
-  ['the evaluator calibrates what it scripts', /calibrat/i],
-  ['the evaluator runs the artifact rather than reading a report', /run the built|not read a summary|live inspection/i],
-  ['what integration changes is re-checked', /re-check/i],
-  ['unreproducible criteria are recorded unverified', /recorded unverified/i],
-]);
-
 // A helper reference the no-helper fallback does not mention is a reference that
 // silently survives onto a runtime with no helpers.
 const FALLBACK = section('## Helper wording');
@@ -216,6 +204,6 @@ if (failures.length) {
 
 console.log(
   `Emitted-body invariants OK — One-Shot: ${SHARED.length} shared rules in both bodies, mode contracts intact, worked ` +
-    `example compliant, team mapping carries the same rules, no-helper fallback covers every helper reference. ` +
+    `example compliant, no-helper fallback covers every helper reference. ` +
     `Design loop: ${DESIGN.length} rules present in the pasted text.`
 );

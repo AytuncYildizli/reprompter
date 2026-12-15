@@ -1,18 +1,16 @@
 ---
 name: reprompter-improve
 description: |
-  RePrompter Improve intent — turn a rough prompt into a scored, structured spec prompt (or an outcome-prose build brief when the ask is a whole product).
-  Use when: "reprompt", "reprompt this", "clean up this prompt", "improve this prompt", "make my prompt better", "fix my prompt", "before /goal", "compile to workflow", "workflow preflight", or when the reprompter entry skill routes an Improve ask here.
+  RePrompter Improve intent: turn a rough prompt into a scored, structured spec prompt (or an outcome-prose build brief when the ask is a whole product).
+  Use when: "reprompt", "reprompt this", "clean up this prompt", "improve this prompt", "make my prompt better", "fix my prompt", "before /goal", or when the reprompter entry skill routes an Improve ask here.
   Don't use for simple Q&A, casual chat, or execution-only tasks.
   Outputs: XML/Markdown prompt with <success_criteria schema_version="1"> + before/after quality score table. Target score: >= 7/10.
 ---
 
-# RePrompter — Improve (Single prompt)
+# RePrompter: Improve (Single prompt)
 
-> Mode skill of the `reprompter` plugin. Entry/routing: `../reprompter/SKILL.md`. Output formats beyond paste (`/goal` card, `.workflow.js`, headless-relay delivery): `../reprompter-goal-workflow/SKILL.md`. Whole-product builds: `../reprompter-oneshot/SKILL.md`. Multi-agent: `../reprompter-team/SKILL.md`. `scripts/<name>` paths resolve to the bundled `../reprompter/scripts/<name>` (e.g. `../reprompter/scripts/outcome-record.js`).
->
-> **Required reading:** `../reprompter/references/advanced-features.md` (context engineering, uncertainty handling, token budget, Flywheel, pattern library). The always-on rules in `../reprompter/SKILL.md` → "Core shared rules" (context check, uncertainty permission, WHAT not HOW) apply to every generated prompt.
-> Every template named below lives in `references/` next to this file. Content below is verbatim from root SKILL.md (lines 360-594, 1574-1620) except where marked _Moved_.
+> Mode skill of the `reprompter` plugin. Entry/routing: `../reprompter/SKILL.md`. The `/goal` output format: `../reprompter-goal/SKILL.md`. Whole-product builds: `../reprompter-oneshot/SKILL.md`. `scripts/<name>` paths resolve to the bundled `../reprompter/scripts/<name>`.
+> Every template named below lives in `references/` next to this file. Content below is verbatim from root SKILL.md. The Appendix at the end lists the extended XML tags.
 
 ## Intent: Improve (Single prompt)
 
@@ -26,7 +24,7 @@ Before the template pick, decide the OUTPUT SHAPE from the interview:
 - **Outcome-prose (only on a strong signal)** — the ask is to build a WHOLE product or artifact from near-zero (a whole app/game/site/deck), OR it names a real product as the quality bar for a from-scratch build ("build me X like Linear"). Then emit the One-Shot three-paragraph shape (`references/oneshot-template.md`), including its constraints sentence for load-bearing negatives ("never touch auth"). **Announce and offer the exit:** "This looks like a whole-product build — I'll write an autonomous build prompt; say 'spec' for the structured, scored version instead." The user's override always wins. Outcome-prose is not scored on the six dimensions. **This is the same artifact the Build intent produces** — an Improve ask that is really a whole-product build and the Build intent converge on one prose brief, deliberately; there is no separate Improve-only build shape to disambiguate.
 - **Design-loop prose (a page judged by how it looks)** — the ask is how a page looks: a redesign, a landing page, the visual layer of a dashboard. Emit `references/design-loop-template.md` instead of spec-XML, because a design pass needs a direction and a critic, not a spec to satisfy. Like outcome-prose, it is not scored on the six dimensions.
 
-**Precedence: the prose shapes are exempt from every spec-XML rule in this file.** One-Shot outcome-prose and the design loop take no base tags, none of the template fields, no `<success_criteria>` block, no score, no evaluator loop, no flywheel template override, and no `/goal` or workflow compilation. Wherever another section says "all templates", "every prompt", "always" or "both modes" about structure or scoring, it means every spec-XML prompt.
+**Precedence: the prose shapes are exempt from every spec-XML rule in this file.** One-Shot outcome-prose and the design loop take no base tags, none of the template fields, no `<success_criteria>` block, no score, no evaluator loop, and no `/goal` compression. Wherever another section says "all templates", "every prompt", "always" or "both modes" about structure or scoring, it means every spec-XML prompt.
 - **Mixed asks** (a *bounded* change described with a reference, e.g. "add a settings page like Linear's to our app") are spec-XML: the reference informs the requirements, it does not trigger a from-scratch build. When genuinely unsure which one an ask is, ask one discriminator question — "a fresh build, or a change to something that exists?" — and default to spec-XML on a fresh session with no answer.
 
 ### Process
@@ -36,16 +34,11 @@ Before the template pick, decide the OUTPUT SHAPE from the interview:
    - Reject examples: "hi", "thanks", "lol", "what's up", "good morning", random emoji-only input
    - Accept examples: "fix login bug", "write API tests", "improve this prompt"
 3. **Quick Mode gate** — under 20 words, single action, no complexity indicators → generate immediately. A quick-mode task is bounded by definition, so it is always spec-XML; the shape decision does not run on this path (there is nothing whole-product about a sub-20-word atomic task).
-4. **Smart Interview** — use `AskUserQuestion` with clickable options (2-5 questions max) for interactive Single mode. For prompts destined for autonomous execution (goal/workflow/team lanes), skip questions with reasonable defaults and emit an `<assumptions>` block the user can veto before running.
-5. **Flywheel bias check (optional, read-only)** — if `REPROMPTER_FLYWHEEL_BIAS=1` is set in the environment, consult past outcomes before choosing a template. See "Flywheel bias injection" below.
+4. **Smart Interview** — use `AskUserQuestion` with clickable options (2-5 questions max) for interactive Single mode. For prompts destined for autonomous execution (the `/goal` lane), skip questions with reasonable defaults and emit an `<assumptions>` block the user can veto before running.
 6. **Generate + Score** — **if the shape decision above chose outcome-prose or the design loop, skip this step's scoring**: emit the One-Shot prose brief (`references/oneshot-template.md`) or the design-loop prompt (`references/design-loop-template.md`) and stop. Neither prose shape is scored on the six dimensions. Otherwise (spec-XML) apply the template and show before/after quality metrics. Generated prompts include a `<success_criteria schema_version="1">` block with 3-6 `<criterion>` entries. Each criterion has `id` (kebab-case slug, unique in block), `verification_method` (`rule` | `llm_judge` | `manual`), a one-sentence `<description>`, and — depending on method — an inline `<rule type="regex|predicate">` or `<judge_prompt>` (neither for `manual`). Schema of record: `references/outcome-schema.md`.
 7. **Single-pass evaluator** — run self-eval rubric and do one delta rewrite if score < 7
 
-**Why criteria are emitted:** so every prompt carries its own testable assertions; outcome records produced by `scripts/outcome-record.js` (added in the same PR) join criteria to results for flywheel learning.
-
-#### Flywheel bias injection (v3 read-path)
-
-_Moved:_ the full rules for step 5 (flywheel bias injection and attribution) and **Fleet sync (v12.14 privacy boundary)** are in `references/flywheel-bias.md`. Default is off (`REPROMPTER_FLYWHEEL_BIAS=1` enables it); only bias on `confidence ∈ {"medium", "high"}` AND `sampleCount >= 3`.
+**Why criteria are emitted:** so every prompt carries its own testable assertions.
 
 ### Generate after interview
 
@@ -66,12 +59,10 @@ After interview completes, immediately:
 Ask via `AskUserQuestion`. **Max 5 questions total**, plus the model question below when no target model is named.
 
 **Standard questions** (priority order — drop lower ones if task-specific questions are needed):
-1. Task type: Build Feature / Fix Bug / Refactor / Write Tests / API Work / UI / Design loop / Security / Docs / Content / Research / Multi-Agent
-   - If user selects **Multi-Agent** while currently in **Single mode**, immediately transition to **Repromptverse Phase 1 (Team Plan)** and confirm team execution mode (Parallel vs Sequential).
-2. Execution mode: Single Agent / Team (Parallel) / Team (Sequential) / Let RePrompter decide
-3. Motivation: User-facing / Internal tooling / Bug fix / Exploration / Skip *(drop first if space needed)*
-4. Output format: XML Tags / Markdown / Plain Text / JSON *(drop first if space needed)*
-5. Which model will run this? Only when the user has not named a target model. Options are the detected models with the router's pick marked Recommended first. Asked once per session. See "Model routing (interview question)".
+1. Task type: Build Feature / Fix Bug / Refactor / Write Tests / API Work / UI / Design loop / Security / Docs / Content / Research
+2. Motivation: User-facing / Internal tooling / Bug fix / Exploration / Skip *(drop first if space needed)*
+3. Output format: XML Tags / Markdown / Plain Text / JSON *(drop first if space needed)*
+4. Which model will run this? Only when the user has not named a target model. Options are the detected models with the router's pick marked Recommended first. Asked once per session. See "Model routing (interview question)".
 
 **Task-specific questions** (required for compound prompts — replace lower-priority standard questions):
 - Extract keywords from prompt → generate relevant follow-up options
@@ -80,7 +71,7 @@ Ask via `AskUserQuestion`. **Max 5 questions total**, plus the model question be
 
 ### Single mode pattern pack (Microsoft-inspired)
 
-Apply these patterns to spec-XML output, even without multi-agent execution. The prose shapes (One-Shot outcome-prose and the design loop) skip the spec contract and the evaluator loop.
+Apply these patterns to spec-XML output, for every spec-XML prompt. The prose shapes (One-Shot outcome-prose and the design loop) skip the spec contract and the evaluator loop.
 
 1. **Intent router** — map task to template with explicit priority rules
 2. **Constraint normalizer** — convert vague goals into measurable requirements/limits
@@ -88,19 +79,6 @@ Apply these patterns to spec-XML output, even without multi-agent execution. The
 4. **Evaluator loop** — score clarity/specificity/structure/constraints/verifiability/decomposition; if score < 7, produce one delta rewrite
 
 This keeps Single mode deterministic and compatible across Claude, OpenClaw, and Codex runtimes.
-
-### Auto-detect complexity
-
-| Signal | Suggested mode |
-|--------|---------------|
-| 2+ distinct systems (e.g., frontend + backend, API + DB, mobile + backend) | Team (Parallel) |
-| Pipeline (fetch → transform → deploy) | Team (Sequential) |
-| Single file/component | Single Agent |
-| "audit", "review", "analyze" across areas | Team (Parallel) |
-| "campaign", "launch", "growth", "SEO", "content calendar", "funnel" | Team (Parallel, Marketing Swarm) |
-| "architecture", "feature delivery", "refactor", "migration", "test coverage" | Team (Parallel, Engineering Swarm) |
-| "incident", "uptime", "gateway", "latency", "cron", "SLO", "health" | Team (Parallel, Ops Swarm) |
-| "benchmark", "compare", "tradeoff", "options", "analysis", "research" | Team (Parallel, Research Swarm) |
 
 ### Quick mode
 
@@ -149,17 +127,9 @@ Detect task type from input. Each type has a dedicated template in `references/`
 | Docs | `docs-template.md` | Documentation |
 | Content | `content-template.md` | Blog posts, articles, marketing copy |
 | Research | `research-template.md` | Analysis/exploration |
-| Marketing Swarm | `marketing-swarm-template.md` | Marketing-first multi-agent orchestration |
-| Engineering Swarm | `engineering-swarm-template.md` | Engineering-first multi-agent orchestration |
-| Ops Swarm | `ops-swarm-template.md` | Reliability/infra multi-agent orchestration |
-| Research Swarm | `research-swarm-template.md` | Analysis/benchmark multi-agent orchestration |
-| Repromptverse | `repromptverse-template.md` | Multi-agent routing + termination + evaluator loop |
-| Multi-Agent | `swarm-template.md` | Basic multi-agent coordination |
 | One-Shot | `oneshot-template.md` | One prompt that builds a whole app/game/site - finishes in one session by default |
-| Reverse | `reverse-template.md` | Reverse-engineered prompt from exemplar output |
-| Team Brief | `team-brief-template.md` | Team orchestration brief |
 
-**Priority** (most specific wins): marketing-swarm > engineering-swarm > ops-swarm > research-swarm > repromptverse > api > security > design-loop > ui > testing > bugfix > refactor > content > docs > research > feature. Design-loop beats ui because the two answer different questions: reach for `design-loop-template.md` when the ask is about how a whole page **looks** ("redesign our landing page", "this looks like AI slop", "make the marketing site not templated"), and for `ui-template.md` when the ask is a component built to a spec (props, variants, states). A bounded change inside an existing visual direction is still spec-XML, not the design loop. For multi-agent tasks, use the best-fit swarm template + `repromptverse-template` + `team-brief-template`, then type-specific templates for each agent sub-prompt.
+**Priority** (most specific wins): api > security > design-loop > ui > testing > bugfix > refactor > content > docs > research > feature. Design-loop beats ui because the two answer different questions: reach for `design-loop-template.md` when the ask is about how a whole page **looks** ("redesign our landing page", "this looks like AI slop", "make the marketing site not templated"), and for `ui-template.md` when the ask is a component built to a spec (props, variants, states). A bounded change inside an existing visual direction is still spec-XML, not the design loop.
 
 **How it works:** Read the matching template from `references/{type}-template.md`, then fill it with task-specific context. Templates are NOT loaded into context by default — only read on demand when generating a prompt. If the template file is not found, fall back to the Base XML Structure below.
 
@@ -168,8 +138,6 @@ Detect task type from input. Each type has a dedicated template in `references/`
 ### Base XML structure
 
 All templates follow this core section structure (8 required fields). XML is the default emitted format; Markdown headers are equally valid when requested by the user or runtime. Use as fallback if no specific template matches:
-
-Exception: `team-brief-template.md` uses Markdown format for orchestration briefs. This is intentional — see template header for rationale.
 
 ```xml
 <role>{Expert role matching task type and domain}</role>
@@ -220,10 +188,7 @@ Auto-detect tech stack from current working directory ONLY:
 - Opt out with "no context", "generic", or "manual context"
 - Never scan parent directories or carry context between sessions
 
-### After the final prompt
-
-Apply **Deliver via headless-relay (post-output step)**: offer delivery once,
-only when that skill is installed; otherwise stay completely silent about it.
+---
 
 ## Quality scoring
 
@@ -273,23 +238,52 @@ Generated prompts use plain imperative phrasing. Reserve capitalized emphasis (`
 
 Context is a finite resource that degrades as it grows. Generated prompts should curate the minimal sufficient context at the right altitude: include facts that change the decision, prefer references or paths over pasted long material, and keep token budgets visible. Do not write a remaining-token budget into the prompt itself; on Claude Fable 5.2 a budget shown to the model changed how much it spent. More context is not automatically better when it buries the objective, constraints, or verification criteria.
 
----
-
-## Closed-loop quality (v6.0+)
-
-For both modes, RePrompter supports post-execution evaluation:
-
-1. **IMPROVE** — Score raw → generate structured prompt
-2. **EXECUTE** — **Repromptverse mode only**: route to agent(s), collect output. **Single mode does not execute code/commands; it only generates prompts.**
-3. **EVALUATE** — Score output/prompt against success criteria (0-10)
-4. **RETRY** — Thresholds: Single mode retry if score < 7; Repromptverse retry if score < 8. Max 2 retries.
+- **Reasoning-friendly prompting:** describe WHAT done looks like (task, requirements, constraints, success criteria), not a prescribed procedure for HOW.
+- **Output format control:** never force a format with a partial assistant turn (prefill); current Claude models reject it. Put the schema or the columns in the prompt, or use the API's structured output.
+- **Uncertainty:** tell the model to make the choice a careful colleague would make, state it as an assumption in its final report, and keep going; ask only when different readings lead to materially different work.
 
 ---
 
-> The **Deliver via headless-relay (post-output step)** section referenced in "After the final prompt" lives in `../reprompter-goal-workflow/references/headless-relay.md`.
+## Appendix: Extended XML tags
 
-## More (moved to references)
+Templates may add domain-specific tags beyond the 8 required base tags. Always include all base tags first.
 
-- `references/extended-xml-tags.md` — Appendix: Extended XML tags (domain tags beyond the 8 base tags).
-- `references/flywheel-bias.md` — Flywheel bias injection + Fleet sync.
-- `../reprompter/references/advanced-features.md` — reasoning-friendly prompting, context engineering, token budget, uncertainty handling, Prompt Flywheel, runtime feature flags.
+| Extended Tag | Used In | Purpose |
+|-------------|---------|---------|
+| `<symptoms>` | bugfix | What the user sees, error messages |
+| `<investigation_steps>` | bugfix | Systematic debugging steps |
+| `<endpoints>` | api | Endpoint specifications |
+| `<component_spec>` | ui | Component props, states, layout |
+| `<research_questions>` | research | Specific questions to answer |
+| `<methodology>` | research | Research approach and methods |
+| `<reasoning>` | research | Reasoning notes space (non-sensitive, concise) |
+| `<current_state>` | refactor | Before state of the code |
+| `<target_state>` | refactor | Desired after state |
+| `<coverage_requirements>` | testing | What needs test coverage |
+| `<threat_model>` | security | Threat landscape and vectors |
+| `<structure>` | docs | Document organization |
+| `<reference>` | docs | Source material to reference |
+| `<assumptions>` | goal | Documented defaults used instead of blocking autonomous execution on low-value questions |
+
+---
+
+## Tips
+
+- **More context = fewer questions** — mention tech stack, files
+- **"expand"** — if Quick Mode gave too simple a result, re-run with full interview
+- **"quick"** — skip interview for simple tasks
+- **"no context"** — skip auto-detection
+- Context is per-project — switching directories = fresh detection
+
+---
+
+## Test scenarios
+
+See TESTING.md for the verification scenarios + anti-pattern examples.
+
+---
+
+## Install notes
+
+- Copy-based installs: `~/.claude/skills/reprompter/`, `~/.codex/skills/reprompter/`, `~/.grok/skills/reprompter/`, or `~/.hermes/skills/reprompter/`. Claude Code can also install the plugin (`/plugin marketplace add AytuncYildizli/reprompter`).
+- Once per session, a copy-based install may run `node scripts/version-check.js` from the skill directory. It prints only when a newer release exists, fails soft when offline, and is disabled with `REPROMPTER_VERSION_CHECK=0`. Plugin installs skip it.

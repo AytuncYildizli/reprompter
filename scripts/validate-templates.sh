@@ -18,8 +18,7 @@ TEMPLATE_DIR="references"
 EXCEPTION_TEMPLATES=(
   "design-loop-template.md"  # prose-only by design: a design pass needs a direction and a critic, not a spec
   "oneshot-template.md"  # prose-only by design: a long autonomous run needs a staffing plan, not a spec to satisfy
-  "outcome-schema.md"    # schema spec for flywheel outcome capture, not a prompt template
-  "team-brief-template.md"  # Markdown-only by design
+  "outcome-schema.md"    # schema spec for success criteria, not a prompt template
 )
 
 if [[ ! -d "$TEMPLATE_DIR" ]]; then

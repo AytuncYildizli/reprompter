@@ -1,8 +1,8 @@
 {
   "name": "reprompter",
   "displayName": "RePrompter",
-  "version": "13.5.0",
-  "description": "Prompt engineering skills: improve a rough prompt into a scored spec prompt, one-shot a whole app/game/site, run Repromptverse agent teams, reverse-engineer prompt DNA, and emit /goal commands or Workflow scripts.",
+  "version": "14.0.0",
+  "description": "Prompt engineering skills: improve a rough prompt into a scored spec prompt, one-shot a whole app/game/site, and emit /goal commands.",
   "author": {
     "name": "Aytunc Yildizli"
   },
@@ -14,11 +14,7 @@
     "reprompt",
     "prompt",
     "one-shot",
-    "multi-agent",
-    "agent-teams",
-    "repromptverse",
-    "goal",
-    "workflow"
+    "goal"
   ],
   "category": "productivity",
   "tags": [

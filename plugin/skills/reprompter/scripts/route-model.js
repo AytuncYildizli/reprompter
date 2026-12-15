@@ -162,7 +162,7 @@ function route(text, models) {
   // reasoning score, then to the first declared model.
   let reason = task.reason;
   if (!chosen) {
-    const score = (m) => (DEFAULT_MODEL_CATALOG.find((c) => matches(m, c.id)) || { metrics: { reasoning: 0 } }).metrics.reasoning;
+    const score = (m) => (DEFAULT_MODEL_CATALOG.find((c) => matches(m, c.id)) || { reasoning: 0 }).reasoning;
     chosen = [...models].sort((a, b) => score(b) - score(a))[0];
     reason = task.type + ": no preferred model is available; using the strongest available model";
   }

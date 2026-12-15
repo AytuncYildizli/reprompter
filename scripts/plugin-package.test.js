@@ -60,15 +60,13 @@ test("skill discovery stays explicit while preserving supported Reprompter entry
 
     assert.match(skill, /Use when:.*"reprompt"/);
     assert.match(skill, /Use when:.*"before \/goal"/);
-    assert.match(skill, /Use when:.*"reprompter teams"/);
     assert.match(skill, /Use when:.*"one-shot this"/);
-    for (const phrase of ["one-shot a X", "tek promptla", "reverse reprompt", "prompt dna", "extract prompt from", "smart run", "run with quality", "compile to workflow"]) {
+    for (const phrase of ["one-shot a X", "tek promptla", "reprompt"]) {
       assert.ok(skill.split("\n").some((line) => line.includes("Use when:") && line.includes(`"${phrase}"`)), `description names "${phrase}"`);
     }
     assert.doesNotMatch(skill, /multi-agent tasks, audits/);
     assert.doesNotMatch(skill, /Auto-detection: if task mentions 2\+ systems, "audit", or "parallel"/);
-    assert.match(skill, /Only inside an already-selected RePrompter workflow:/);
-    assert.match(skill, /Quoted keywords, ordinary audits, and parallel implementation requests do not select RePrompter/);
+    assert.match(skill, /Quoted keywords and ordinary audit, review, research, multi-agent, or parallel implementation requests do not select it./);
   }
 });
 
@@ -81,9 +79,9 @@ test("explicit /reprompter skill remains packaged", () => {
   assert.match(fs.readFileSync(skillPath, "utf8"), /^name:\s*reprompter$/m);
 });
 
-test("plugin package includes references and telemetry runtime dependencies", () => {
+test("plugin package includes references and routing runtime dependencies", () => {
   assert.ok(fs.existsSync(path.join(pluginRoot, "skills/reprompter/references/runtime/codex-runtime.md")));
-  assert.ok(fs.existsSync(path.join(pluginRoot, "skills/reprompter/scripts/telemetry-store.js")));
+  assert.ok(fs.existsSync(path.join(pluginRoot, "skills/reprompter/scripts/route-model.js")));
 });
 
 test("plugin package excludes tests and packaging scripts", () => {

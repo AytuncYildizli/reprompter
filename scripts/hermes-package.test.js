@@ -72,9 +72,6 @@ test("generated Hermes package keeps shell snippets syntactically recognizable",
   const generatedText = `${generatedSkill}\n${hermesRuntime}`;
 
   assert.equal(generatedText.includes("subshell("), false);
-  assert.match(generatedText, /claude --version 2>\/dev\/null \\\| awk .* \\\| grep -Eq/);
-  assert.match(generatedText, /done=`expr "\$done" \+ 1`/);
-  assert.match(generatedText, /prompt_text=`cat "\$prompt_file"`/);
 });
 
 test("generated Hermes package has no broken package-local path references", () => {

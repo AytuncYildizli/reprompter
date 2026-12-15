@@ -1,6 +1,6 @@
 # Tips and test scenarios
 
-> Verbatim from root SKILL.md lines 1941-1984. `TESTING.md` is at the root of the RePrompter repo.
+> Verbatim from root SKILL.md Tips and Test scenarios. `TESTING.md` is at the root of the RePrompter repo.
 
 ## Tips
 
@@ -14,5 +14,4 @@
 
 ## Test scenarios
 
-See TESTING.md for 45 verification scenarios + anti-pattern examples.
-
+See TESTING.md for the verification scenarios + anti-pattern examples.

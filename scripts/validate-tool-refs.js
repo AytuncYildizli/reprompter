@@ -64,7 +64,7 @@ const CHECKS = [
     // Routing tables hand provider/model ids to an injected spawn function
     // (OpenClaw), not to the Claude Code CLI. Their aliases resolve only where
     // a runtime config defines them, so these two files name exact ids.
-    exclude: ["scripts/capability-policy.js", "scripts/repromptverse-runtime.js", "scripts/route-model.js", "scripts/route-model.test.js"],
+    exclude: ["scripts/capability-policy.js", "scripts/route-model.js", "scripts/route-model.test.js"],
   },
 ];
 
