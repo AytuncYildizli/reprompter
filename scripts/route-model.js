@@ -175,6 +175,7 @@ function matches(model, pref) {
 
 function route(text, models) {
   if (!models || !models.length) models = CATALOG_DEFAULTS();
+  models = models.map(normalizeModel);
   const task = classifyTask(text || "");
   const prefs = PREFERENCE[task.type];
   let chosen = null;
