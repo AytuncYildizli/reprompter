@@ -76,7 +76,7 @@ function familyOf(id, local) {
 function normalizeModel(entry) {
   const m = typeof entry === "string" ? { id: entry } : { ...entry };
   m.local = Boolean(m.local) || /^local\//.test(m.id);
-  m.family = m.family || familyOf(m.id, m.local);
+  m.family = m.family && Object.hasOwn(FAMILIES, m.family) ? m.family : familyOf(m.id, m.local);
   return m;
 }
 

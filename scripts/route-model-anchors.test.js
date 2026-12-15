@@ -19,3 +19,10 @@ test("every emitted model-profile anchor exists in model-profiles.md", () => {
     assert.ok(anchor && ids.has(anchor), `${id}: anchor #${anchor} not found (${profile})`);
   }
 });
+
+test("a caller-supplied unknown or prototype family does not crash routing", () => {
+  for (const family of ["constructor", "__proto__", "toString", "made-up"]) {
+    const r = route("fix a bug", [{ id: "some-model", family }]);
+    assert.ok(r.profile.endsWith("#rules-for-every-current-model"), family);
+  }
+});
