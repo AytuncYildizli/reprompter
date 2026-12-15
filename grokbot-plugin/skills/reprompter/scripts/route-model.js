@@ -4,7 +4,7 @@
 // effort, with a one-line reason. Deterministic rules table; no network calls.
 // Also builds the interview question "Which model will run this?" from models detected
 // on the machine (best effort, no network).
-// usage: node scripts/route-model.js [--host <model>] [--models a,b] [--json]
+// usage: node scripts/route-model.js --task-file <path> | node scripts/route-model.js [--host <model>] [--models a,b] [--json]
 // Task text is read from stdin (e.g. a quoted heredoc); argv text still works.
 
 const { spawnSync } = require("node:child_process");
@@ -64,7 +64,7 @@ function familyOf(id, local) {
   if (Object.hasOwn(FAMILIES, provider)) return provider;
   const s = id.toLowerCase();
   if (/claude/.test(s)) return "anthropic";
-  if (/chatgpt|(^|[^a-z])gpt(?!q)|^o\d/.test(s)) return "openai";
+  if (/(^|\/)chatgpt|(^|[^a-z])gpt(?!q)|^o\d/.test(s)) return "openai";
   if (/gemini/.test(s)) return "google";
   if (/grok/.test(s)) return "xai";
   if (/qwen/.test(s)) return "qwen";
@@ -212,10 +212,12 @@ module.exports = { route, classifyTask, detectModels, interviewOptions, normaliz
 
 function parseArgs(argv) {
   const opts = { text: [] };
+  // --task-file <path>: read the task from a file instead of argv or stdin.
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--models") opts.models = argv[++i].split(",").map((s) => s.trim()).filter(Boolean);
     else if (argv[i] === "--host") opts.host = argv[++i];
     else if (argv[i] === "--json") opts.json = true;
+    else if (argv[i] === "--task-file") opts.taskFile = argv[++i];
     else opts.text.push(argv[i]);
   }
   return opts;
@@ -237,7 +239,8 @@ if (require.main === module) {
     console.log("Why: " + p.reason);
     console.log("Profile: " + p.profile);
   };
-  if (opts.text.length) run(opts.text.join(" "));
+  if (opts.taskFile) run(require("fs").readFileSync(opts.taskFile, "utf8"));
+  else if (opts.text.length) run(opts.text.join(" "));
   else {
     let stdin = "";
     process.stdin.on("data", (c) => (stdin += c)).on("end", () => run(stdin));

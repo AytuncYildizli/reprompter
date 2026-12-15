@@ -1,3 +1,9 @@
+## v14.0.3 (2026-12-15) — Task file instead of heredoc
+
+- `route-model.js` accepts `--task-file <path>`, so the task text never passes through the shell. Stdin and argv still work.
+- SKILL.md tells the agent to write the task to a temp file with its file-write tool, run `node scripts/route-model.js --task-file <path>`, then delete the temp file. The heredoc instructions are removed.
+- `chatgpt` matches only at the start of an id segment.
+
 ## v14.0.2 (2026-12-15) — Edge-case fixes
 
 - Intent router: apostrophes inside single quotes and inch marks (`8"`) no longer break or fake quote handling.
