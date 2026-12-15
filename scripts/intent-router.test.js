@@ -52,36 +52,25 @@ test("forceSingle keeps a One-Shot phrase in single mode", () => {
   assert.equal(routeIntent("one-shot this checkout fix").mode, "oneshot");
 });
 
-test("a One-Shot phrase inside quotes does not switch lanes", () => {
-  assert.equal(routeIntent('reprompt this: explain what "one-shot this" means').mode, "single");
-  assert.equal(routeIntent("clean up this prompt: `tek promptla` in the docs").mode, "single");
-  assert.equal(routeIntent("one-shot this: a landing page").mode, "oneshot");
-  assert.equal(routeIntent("reprompt this: explain what 'one-shot this' means").mode, "single");
-  assert.equal(routeIntent("don't polish it, one-shot this landing page").mode, "oneshot");
+test("One-Shot triggers count only at the start of the message", () => {
+  assert.equal(routeIntent("/oneshot a landing page").mode, "oneshot");
+  assert.equal(routeIntent("one-shot: a landing page").mode, "oneshot");
+  assert.equal(routeIntent("/oneshotfoo").mode, "single");
+  for (const phrase of [
+    'reprompt this: explain what "one-shot this" means',
+    "clean up this prompt: `tek promptla` in the docs",
+    "don't polish it, one-shot this landing page",
+    'cut the 8" board, one-shot this shelf, 10" wide',
+    'use an 8"w top, one-shot this shelf, 10"d base',
+    "please one-shot this landing page",
+  ]) {
+    assert.equal(routeIntent(phrase).mode, "single", phrase);
+  }
 });
 
-test("apostrophes inside single quotes and inch marks do not break quote handling", () => {
-  assert.equal(routeIntent("reprompt this: explain what 'one-shot this when you're ready' means").mode, "single");
-  assert.equal(routeIntent('cut the 8" board, one-shot this shelf, 10" wide').mode, "oneshot");
-});
-
-test("a quoted phrase ending in a number, or containing 'em, stays quoted", () => {
-  assert.equal(routeIntent('reprompt this: explain what "one-shot this 2" means').mode, "single");
-  assert.equal(routeIntent("reprompt this: explain 'give 'em one-shot this' here").mode, "single");
-});
-
-test("an opening quote right after a digit is not an inch mark", () => {
-  assert.equal(routeIntent('reprompt this: explain the shell argument 2"one-shot this"').mode, "single");
-});
-
-test("quote stripping stays fast on many unmatched apostrophes", () => {
+test("routing stays fast on long input", () => {
   const big = " '".padEnd(1) + " '24".repeat(20000);
   const start = Date.now();
   routeIntent(big);
-  assert.ok(Date.now() - start < 2000, "took " + (Date.now() - start) + "ms");
-});
-
-test("inch marks followed by punctuation do not open a quote", () => {
-  assert.equal(routeIntent('reprompt this: explain an 8"-wide board labeled "one-shot this"').mode, "single");
-  assert.equal(routeIntent('use an 8"-wide top, one-shot this shelf, 10" wide').mode, "oneshot");
+  assert.ok(Date.now() - start < 2000);
 });

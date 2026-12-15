@@ -13,7 +13,7 @@ description: |
 
 ## Intent: Build (One-Shot)
 
-For "one-shot this", "one-shot a X", "tek promptla", "tek seferde", "vibe a game", "build me a whole app/game/site" — the user wants **the whole thing built**, not a prompt they will hand to themselves. It emits one build prompt.
+For "one-shot this", "one-shot a X", "tek promptla", "tek seferde", "vibe a game", "build me a whole app/game/site" — the user wants **the whole thing built**, not a prompt they will hand to themselves. It emits one build prompt. The One-Shot lane applies only when the message starts with one of these trigger phrases, with `/oneshot`, or with `one-shot:`; a trigger phrase that appears later in the message (quoted, explained, or mid-sentence) stays in Improve.
 
 Full template, interview, bracket-filling rules, and worked example: `references/oneshot-template.md`. Read it when this intent triggers.
 
