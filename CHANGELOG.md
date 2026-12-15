@@ -12,7 +12,7 @@
 
 ### Fixed
 
-- **Hermes Skills Guard.** The GLM-5.4 line in `references/runtime/model-profiles.md` quoted sampling values, and the Guard read it as possible exfiltration (CAUTION). It now points to the GLM docs instead.
+- **Hermes Skills Guard.** The GLM-5.4 line in `references/runtime/model-profiles.md` mentioned sampling, and the Guard read it as possible exfiltration (CAUTION). The line is removed.
 
 ## v13.4.0 (2026-12-15) — Current models and model profiles
 

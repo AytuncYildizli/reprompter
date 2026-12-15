@@ -142,8 +142,8 @@
     },
     {
       "path": "references/runtime/model-profiles.md",
-      "source_sha256": "2b65fa7df1afdba3050ebe150e2f900e7c9513302a1de7ffd041ca48952a92c6",
-      "generated_sha256": "2b65fa7df1afdba3050ebe150e2f900e7c9513302a1de7ffd041ca48952a92c6"
+      "source_sha256": "196a93c27754c28f49138bc468868718e92a0287094220b2288c118e82de6911",
+      "generated_sha256": "196a93c27754c28f49138bc468868718e92a0287094220b2288c118e82de6911"
     },
     {
       "path": "references/security-template.md",
