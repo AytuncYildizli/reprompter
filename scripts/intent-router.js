@@ -44,7 +44,8 @@ function hasPhrase(text, phrase) {
 function stripQuoted(text) {
   const word = (c) => c !== undefined && /[a-z0-9]/.test(c);
   const digit = (c) => c !== undefined && /\d/.test(c);
-  const space = (c) => c === undefined || /\s/.test(c);
+  // After an inch mark: whitespace, punctuation, or end. A word char means an opening quote.
+  const space = (c) => !word(c);
   const pairs = { '"': '"', "`": "`", "\u201c": "\u201d", "\u2018": "\u2019", "'": "'" };
   // An inch mark: digit before, whitespace or end after (8" board).
   const inch = (k) => text[k] === '"' && digit(text[k - 1]) && space(text[k + 1]);
