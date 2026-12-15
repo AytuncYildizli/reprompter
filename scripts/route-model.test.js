@@ -241,3 +241,8 @@ test("a local host without ollama gets a note, and no note when ollama is found"
   assert.match(local.stdout, /no local runtime \(ollama\) detected/);
   assert.doesNotMatch(run("claude-fable-5-2").stdout, /no local runtime/);
 });
+
+test("summarize many/all still counts as cheap/bulk", () => {
+  assert.equal(pick("summarize many customer reviews").taskType, "cheap/bulk");
+  assert.equal(pick("summarise all reports").taskType, "cheap/bulk");
+});

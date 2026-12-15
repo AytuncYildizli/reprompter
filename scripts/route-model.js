@@ -25,12 +25,12 @@ const FAMILIES = {
 
 // First matching rule wins; order matters.
 const TASK_TYPES = [
-  { type: "cheap/bulk", re: /\b(bulk|batch|classif(y|ication)|label(l?ing)?|extract (fields|entities)|translat(e|ion)|summari[sz]|\blogs?\b|triage|for each (row|item|record)|csv|thousands? of)\b/i,
+  { type: "long-context", re: /\b(whole (repo|repository|codebase|book|document|report)|entire (repo|repository|codebase|document|report)|large (codebase|document|dataset)|long[- ]context|hundreds of (files|pages)|across all files|audit the (repo|codebase))\b/i,
+    reason: "long-context: prefer a model with strong long-context recall" },
+  { type: "cheap/bulk", re: /\b(bulk|batch|classif(y|ication)|label(l?ing)?|extract (fields|entities)|translat(e|ion)|summari[sz]\w*|\blogs?\b|triage|for each (row|item|record)|csv|thousands? of)\b/i,
     reason: "cheap/bulk: a local or low-cost model at low effort is enough" },
   { type: "quick edit", re: /\b(rename|typo|reword|one[- ]liner|small (fix|change|edit)|quick (fix|edit)|tweak|fix (the )?(lint|formatting)|bump)\b/i,
     reason: "quick edit: a fast model at low effort; deep reasoning adds latency, not quality" },
-  { type: "long-context", re: /\b(whole (repo|repository|codebase|book|document|report)|entire (repo|repository|codebase|document|report)|large (codebase|document|dataset)|long[- ]context|hundreds of (files|pages)|across all files|audit the (repo|codebase))\b/i,
-    reason: "long-context: prefer a model with strong long-context recall" },
   { type: "agentic coding", re: /\b(implement|build|refactor|migrat(e|ion)|debug|fix (the |a )?bug|add (a |the )?(feature|endpoint|test)|write (a |the )?(script|function|component|api)|coding agent|multi[- ]file)\b/i,
     reason: "agentic coding: strongest tool-using coding model at high effort" },
   { type: "reasoning-heavy", re: /\b(prove|proof|analy[sz]e|analysis|trade[- ]?offs?|architecture|design (a|the)|why|root cause|math|theorem|strategy|decide|evaluate)\b/i,
@@ -118,7 +118,10 @@ function detectModels({ host, run = defaultRun } = {}) {
   if (ollama) {
     for (const line of ollama.split("\n").slice(1)) {
       const name = line.trim().split(/\s+/)[0];
-      if (name) add(normalizeModel({ id: "local/" + name, local: true, via: "ollama" }));
+      if (!name) continue;
+      const existing = found.find((f) => f.id === "local/" + name);
+      if (existing) existing.via = "ollama";
+      else add(normalizeModel({ id: "local/" + name, local: true, via: "ollama" }));
     }
   }
   return found;
