@@ -1,6 +1,6 @@
 {
   "name": "reprompter",
-  "version": "14.0.4",
+  "version": "14.0.5",
   "private": true,
   "description": "Prompt engineering skill for Claude Code, OpenClaw, Codex, Grok CLI, and Hermes Agent",
   "scripts": {

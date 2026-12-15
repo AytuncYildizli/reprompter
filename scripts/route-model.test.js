@@ -208,3 +208,12 @@ test("--models rejects a missing, flag-looking, or empty list", () => {
   }
 });
 
+test("--models trims entries before rejecting flag-looking ones", () => {
+  const cli = path.join(__dirname, "route-model.js");
+  for (const value of [" --json ", "openai/gpt-6-luna, --json", ",,"]) {
+    const r = spawnSync(process.execPath, [cli, "--models", value], { encoding: "utf8", input: "" });
+    assert.equal(r.status, 2, JSON.stringify(value));
+  }
+  const ok = spawnSync(process.execPath, [cli, "--models", " openai/gpt-6-luna , "], { encoding: "utf8", input: "fix" });
+  assert.equal(ok.status, 0);
+});
