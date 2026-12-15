@@ -59,7 +59,7 @@ const EFFORT = {
 function familyOf(id, local) {
   if (local || /^local\//.test(id)) return "local";
   const provider = id.includes("/") ? id.split("/")[0] : "";
-  if (FAMILIES[provider]) return provider;
+  if (Object.hasOwn(FAMILIES, provider)) return provider;
   const s = id.toLowerCase();
   if (/claude/.test(s)) return "anthropic";
   if (/gpt|^o\d/.test(s)) return "openai";
@@ -200,7 +200,7 @@ function route(text, models) {
     family: chosen.family,
     effort,
     reason,
-    profile: "references/runtime/model-profiles.md#" + (PROFILE_ANCHORS[chosen.family] || "rules-for-every-current-model"),
+    profile: "references/runtime/model-profiles.md#" + (Object.hasOwn(PROFILE_ANCHORS, chosen.family) ? PROFILE_ANCHORS[chosen.family] : "rules-for-every-current-model"),
   };
 }
 

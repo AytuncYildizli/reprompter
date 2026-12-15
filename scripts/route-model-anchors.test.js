@@ -11,7 +11,7 @@ const slug = (h) => h.toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, "").replace(/ 
 for (const m of doc.matchAll(/^#{1,6} (.+)$/gm)) ids.add(slug(m[1]));
 
 test("every emitted model-profile anchor exists in model-profiles.md", () => {
-  const models = DEFAULT_MODEL_CATALOG.map((c) => c.id).concat(["local/llama", "local/qwen4:35b", "some-unknown-model"]);
+  const models = DEFAULT_MODEL_CATALOG.map((c) => c.id).concat(["local/llama", "local/qwen4:35b", "some-unknown-model", "constructor/custom-model", "__proto__/x", "toString"]);
   for (const id of models) {
     const { profile } = route("implement a new endpoint", [normalizeModel(id)]);
     const [file, anchor] = profile.split("#");
