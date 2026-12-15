@@ -11,10 +11,10 @@ compatibility: |
   `/goal` preflight mode works on Codex CLI (any version exposing the `goals` feature), Claude Code CLI v2.1.139+, and Hermes Agent; all three runtimes accept the same `/goal <objective>` shape. Disabled on Claude surfaces without `/goal` support, OpenClaw, and Grok CLI.
 metadata:
   author: AytuncYildizli
-  version: 14.0.1
+  version: 14.0.2
 ---
 
-# RePrompter v14.0.1
+# RePrompter v14.0.2
 
 > **Your prompt sucks. Let's fix that.** Two intents: improve my prompt, or build this whole thing. Improve turns a rough prompt into a scored structured prompt (or a `/goal` command); Build writes one prompt that builds a whole app, game, or site. If you have more than one model, the interview asks which one will run the prompt.
 
@@ -250,7 +250,7 @@ Ask via `AskUserQuestion`. **Max 5 questions total**, plus the model question be
 1. Task type: Build Feature / Fix Bug / Refactor / Write Tests / API Work / UI / Design loop / Security / Docs / Content / Research
 2. Motivation: User-facing / Internal tooling / Bug fix / Exploration / Skip *(drop first if space needed)*
 3. Output format: XML Tags / Markdown / Plain Text / JSON *(drop first if space needed)*
-4. Which model will run this? Only when the user has not named a target model. At most 5 options, the router's pick marked Recommended first, one per model family; the user can type another model. Asked once per session. See "Model routing (interview question)".
+4. Which model will run this? Only when the user has not named a target model. At most 5 options, the router's pick marked Recommended first, one per model family (the host model is kept even if it shares a family with the recommended pick); the user can type another model. Asked once per session. See "Model routing (interview question)".
 
 **Task-specific questions** (required for compound prompts — replace lower-priority standard questions):
 - Extract keywords from prompt → generate relevant follow-up options
@@ -450,8 +450,8 @@ When the user names the model or family that will run the prompt (Anthropic, Ope
 ### Model routing (interview question)
 
 If the user already named the model or family that will run the prompt, skip this question and use that model. Otherwise, during the Smart Interview, ask one more question: **"Which model will run this?"**
-- **Options:** the host model plus models detected on the machine. Where `scripts/` helpers are installed, run `node scripts/route-model.js --host <host model> <<'EOF'` followed by the task text and a closing `EOF` line (quoted heredoc: task text goes in via stdin, not argv, and the shell does not expand it): it checks `command -v` for `claude`, `codex`, `gemini`, `agy`, `grok`, `kimi`, `opencode` and runs `ollama list` if Ollama is installed (no network). Without helpers, check the same commands yourself. If nothing is detected, offer the current models from `references/runtime/model-profiles.md`.
-- **At most 5 options, recommended first:** the router's pick for the task type (agentic coding, long-context, quick edit, reasoning-heavy, cheap/bulk, which prefers a local model), marked "(Recommended)" with its effort and a one-line reason. The other options are the strongest remaining detected or catalog models, one per model family. The user can pick any option or type another model.
+- **Options:** the host model plus models detected on the machine. Where `scripts/` helpers are installed, run `node scripts/route-model.js --host <host model> <<'REPROMPTER_TASK_EOF'` followed by the task text and a closing `REPROMPTER_TASK_EOF` line (quoted heredoc: task text goes in via stdin, not argv, and the shell does not expand it; the delimiter is deliberately unlikely, and if the task itself contains a line `REPROMPTER_TASK_EOF` pick another delimiter): it checks `command -v` for `claude`, `codex`, `gemini`, `agy`, `grok`, `kimi`, `opencode` and runs `ollama list` if Ollama is installed (no network). Without helpers, check the same commands yourself. If nothing is detected, offer the current models from `references/runtime/model-profiles.md`.
+- **At most 5 options, recommended first:** the router's pick for the task type (agentic coding, long-context, quick edit, reasoning-heavy, cheap/bulk, which prefers a local model), marked "(Recommended)" with its effort and a one-line reason. The other options are the strongest remaining detected or catalog models, one per model family, except that the host model is kept even when it shares a family with the recommended pick. The user can pick any option or type another model.
 - **Remember the answer for the rest of the session** and do not ask again; do not write it to a file.
 - Shape the emitted prompt with the chosen model's profile from `references/runtime/model-profiles.md`, and keep effort settings outside the copyable prompt.
 - **Quick Mode** (no interview) and autonomous lanes do not ask; use the host model unless the user named a target.

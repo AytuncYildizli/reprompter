@@ -1,3 +1,10 @@
+## v14.0.2 (2026-12-15) — Edge-case fixes
+
+- Intent router: apostrophes inside single quotes and inch marks (`8"`) no longer break or fake quote handling.
+- SKILL.md: the route-model heredoc uses the unlikely delimiter `REPROMPTER_TASK_EOF`.
+- `family: "local"` marks a model as local again; `chatgpt-*` ids are OpenAI again.
+- Stronger non-string family test. Model question wording notes the host-model exception to one-per-family.
+
 ## v14.0.1 (2026-12-15) — Review follow-ups
 
 - Model question: the host model stays among the options (max 5) even when it shares a family with the recommended pick.
