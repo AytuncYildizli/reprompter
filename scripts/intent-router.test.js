@@ -80,3 +80,8 @@ test("quote stripping stays fast on many unmatched apostrophes", () => {
   routeIntent(big);
   assert.ok(Date.now() - start < 2000, "took " + (Date.now() - start) + "ms");
 });
+
+test("inch marks followed by punctuation do not open a quote", () => {
+  assert.equal(routeIntent('reprompt this: explain an 8"-wide board labeled "one-shot this"').mode, "single");
+  assert.equal(routeIntent('use an 8"-wide top, one-shot this shelf, 10" wide').mode, "oneshot");
+});
