@@ -246,3 +246,7 @@ test("summarize many/all still counts as cheap/bulk", () => {
   assert.equal(pick("summarize many customer reviews").taskType, "cheap/bulk");
   assert.equal(pick("summarise all reports").taskType, "cheap/bulk");
 });
+
+test("a coding task that mentions logs stays agentic coding", () => {
+  assert.equal(pick("implement an endpoint to query audit logs").taskType, "agentic coding");
+});

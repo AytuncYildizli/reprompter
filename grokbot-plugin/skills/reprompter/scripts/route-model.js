@@ -27,7 +27,7 @@ const FAMILIES = {
 const TASK_TYPES = [
   { type: "long-context", re: /\b(whole (repo|repository|codebase|book|document|report)|entire (repo|repository|codebase|document|report)|large (codebase|document|dataset)|long[- ]context|hundreds of (files|pages)|across all files|audit the (repo|codebase))\b/i,
     reason: "long-context: prefer a model with strong long-context recall" },
-  { type: "cheap/bulk", re: /\b(bulk|batch|classif(y|ication)|label(l?ing)?|extract (fields|entities)|translat(e|ion)|summari[sz]\w*|\blogs?\b|triage|for each (row|item|record)|csv|thousands? of)\b/i,
+  { type: "cheap/bulk", re: /\b(bulk|batch|classif(y|ication)|label(l?ing)?|extract (fields|entities)|translat(e|ion)|summari[sz]\w*|triage|for each (row|item|record)|csv|thousands? of)\b/i,
     reason: "cheap/bulk: a local or low-cost model at low effort is enough" },
   { type: "quick edit", re: /\b(rename|typo|reword|one[- ]liner|small (fix|change|edit)|quick (fix|edit)|tweak|fix (the )?(lint|formatting)|bump)\b/i,
     reason: "quick edit: a fast model at low effort; deep reasoning adds latency, not quality" },
