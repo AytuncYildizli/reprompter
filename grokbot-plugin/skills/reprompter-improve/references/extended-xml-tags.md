@@ -14,7 +14,7 @@ Templates may add domain-specific tags beyond the 8 required base tags. Always i
 | `<component_spec>` | ui | Component props, states, layout |
 | `<research_questions>` | research | Specific questions to answer |
 | `<methodology>` | research | Research approach and methods |
-| `<reasoning>` | research | Reasoning notes space (non-sensitive, concise) |
+| `<reasoning>` | research | Evidence standards; not a place to write out reasoning |
 | `<current_state>` | refactor | Before state of the code |
 | `<target_state>` | refactor | Desired after state |
 | `<coverage_requirements>` | testing | What needs test coverage |

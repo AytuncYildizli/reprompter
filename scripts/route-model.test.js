@@ -7,7 +7,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { route, detectModels, interviewOptions, normalizeModel } = require("./route-model");
-const { DEFAULT_MODEL_CATALOG } = require("./capability-policy");
+const { DEFAULT_MODEL_CATALOG, currentId } = require("./capability-policy");
 
 const catalog = DEFAULT_MODEL_CATALOG.map((m) => normalizeModel({ id: m.id }));
 const pick = (text, ids) => route(text, ids ? ids.map(normalizeModel) : catalog);
@@ -19,17 +19,73 @@ const machine = (clis, ollama) => (cmd, args) => {
   return clis.includes(cli) ? "/usr/bin/" + cli : null;
 };
 
-test("agentic coding picks the strongest coding model at high effort", () => {
-  const r = pick("implement a new endpoint with tests and migrate the callers");
+const FEATURE = "implement a new endpoint with tests and migrate the callers";
+
+test("agentic coding picks Opus 5.6 and starts at its own default effort", () => {
+  const r = pick(FEATURE);
   assert.equal(r.taskType, "agentic coding");
-  assert.equal(r.model, "anthropic/claude-fable-5-2");
-  assert.deepEqual(r.effort, { setting: "effort", value: "high" });
+  assert.equal(r.model, "anthropic/claude-opus-5-6");
+  assert.deepEqual(r.effort, { setting: "effort", value: "medium" });
+  assert.match(r.reason, /medium/);
+  assert.doesNotMatch(r.reason, /high effort/);
+});
+
+test("Opus 5.6 goes to high effort only when the task has a complexity signal", () => {
+  const opus = ["anthropic/claude-opus-5-6"];
+  assert.equal(pick("debug the intermittent race in the worker pool", opus).effort.value, "high");
+  assert.equal(pick("analyze the tradeoffs of these two queue designs", opus).effort.value, "medium");
+  assert.equal(pick("rename the README heading", opus).effort.value, "low");
+});
+
+test("models without their own starting effort keep the task default", () => {
+  assert.equal(pick(FEATURE, ["anthropic/claude-fable-5-2"]).effort.value, "high");
+  assert.equal(pick(FEATURE, ["openai/gpt-6.3-astra"]).effort.value, "high");
+});
+
+test("an Opus 5.6 host is recommended for coding, however its id is written", () => {
+  for (const host of ["claude-opus-5-6", "claude-opus-5-6[1m]", "us.anthropic.claude-opus-5-6", "global.anthropic.claude-opus-5-6"]) {
+    const q = interviewOptions(FEATURE, detectModels({ host, run: machine(["claude", "codex"]) }));
+    assert.equal(q.pick.model, host);
+    assert.equal(q.pick.effort.value, "medium", host);
+  }
+});
+
+test("the claude CLI offers Opus as well as Sonnet, without repeating the host", () => {
+  const ids = (host) => detectModels({ host, run: machine(["claude"]) }).map((m) => m.id);
+  assert.deepEqual(ids(), ["anthropic/claude-opus-5-6", "anthropic/claude-sonnet-5-6"]);
+  assert.deepEqual(ids("claude-opus-5-6[1m]"), ["claude-opus-5-6[1m]", "anthropic/claude-sonnet-5-6"]);
+});
+
+test("the host is recommended when it suits the task, whatever else is installed", () => {
+  const all = machine(["claude", "codex", "gemini", "grok"]);
+  for (const host of ["gpt-6.3-astra", "claude-opus-5-6", "claude-fable-5-2", "gemini-4-carbon"]) {
+    assert.equal(interviewOptions("analyze the tradeoffs of these two queue designs", detectModels({ host, run: all })).pick.model, host);
+  }
+  assert.equal(interviewOptions(FEATURE, detectModels({ host: "gpt-6.3-astra", run: all })).pick.model, "gpt-6.3-astra");
+});
+
+test("another model is recommended when the host is a poor fit or a cheaper one is enough", () => {
+  const all = machine(["claude", "codex"]);
+  assert.equal(interviewOptions(FEATURE, detectModels({ host: "gemini-3.8-flash", run: all })).pick.model, currentId("opus"));
+  assert.equal(interviewOptions("rename the README heading", detectModels({ host: "claude-opus-5-6", run: all })).pick.model, currentId("sonnet"));
+});
+
+test("currentId is the first catalog entry of a slot and rejects an unknown slot", () => {
+  assert.equal(currentId("opus"), "anthropic/claude-opus-5-6");
+  assert.equal(currentId("astra"), "openai/gpt-6.3-astra");
+  assert.throws(() => currentId("no-such-slot"), /no-such-slot/);
+});
+
+test("Opus 5.5 is still recommended where 5.6 is not available", () => {
+  const q = interviewOptions(FEATURE, detectModels({ host: "claude-opus-5-5", run: machine(["codex"]) }));
+  assert.equal(q.pick.model, "claude-opus-5-5");
+  assert.equal(q.pick.effort.value, "medium");
 });
 
 test("quick edit picks a fast model at low effort", () => {
   const r = pick("rename the README heading");
   assert.equal(r.taskType, "quick edit");
-  assert.equal(r.model, "anthropic/claude-sonnet-5-5");
+  assert.equal(r.model, "anthropic/claude-sonnet-5-6");
   assert.equal(r.effort.value, "low");
 });
 
@@ -102,7 +158,7 @@ test("interview offers catalog defaults when nothing is detected", () => {
   const q = interviewOptions("rename the README heading", []);
   assert.equal(q.detected, false);
   assert.ok(q.options.length <= 5);
-  assert.equal(q.options[0].id, "anthropic/claude-sonnet-5-5");
+  assert.equal(q.options[0].id, "anthropic/claude-sonnet-5-6");
 });
 
 test("route falls back to catalog defaults when no model is available", () => {
@@ -226,9 +282,10 @@ test("log summarization with a local host recommends the local host", () => {
 });
 
 test("a plain bug fix is not high effort; a complex one stays high", () => {
-  assert.equal(pick("fix bug").effort.value, "medium");
-  assert.equal(pick("fix the bug where login sometimes fails intermittently").effort.value, "high");
-  assert.equal(pick("implement a new endpoint with tests and migrate the callers").effort.value, "high");
+  const fable = ["anthropic/claude-fable-5-2"];
+  assert.equal(pick("fix bug", fable).effort.value, "medium");
+  assert.equal(pick("fix the bug where login sometimes fails intermittently", fable).effort.value, "high");
+  assert.equal(pick(FEATURE, fable).effort.value, "high");
 });
 
 test("a local host without ollama gets a note, and no note when ollama is found", () => {
@@ -257,5 +314,40 @@ test("coding requests that mention summarizing or triage stay agentic coding", (
 });
 
 test("a compound implementation request that fixes a bug stays high effort", () => {
-  assert.equal(pick("implement a new endpoint and fix a bug in its caller").effort.value, "high");
+  assert.equal(pick("implement a new endpoint and fix a bug in its caller", ["anthropic/claude-fable-5-2"]).effort.value, "high");
+});
+
+test("--host is honored when --models lists the choices", () => {
+  const cli = path.join(__dirname, "route-model.js");
+  const r = spawnSync(process.execPath, [cli, "--json", "--models", "openai/gpt-6.3-astra,claude-opus-5-6", "--host", "gpt-6.3-astra", FEATURE], { encoding: "utf8" });
+  assert.equal(JSON.parse(r.stdout).pick.model, "openai/gpt-6.3-astra");
+});
+
+test("embedding models from ollama are not offered", () => {
+  const list = "NAME ID SIZE MODIFIED\nqwen3-embedding:8b a 1 GB now\nnomic-embed-text:latest b 1 GB now\nbge-m3:latest c 1 GB now\nall-minilm:latest d 1 GB now\nqwen4:latest e 9 GB now\n";
+  assert.deepEqual(detectModels({ run: machine([], list) }).map((m) => m.id), ["local/qwen4:latest"]);
+});
+
+test("a host that is already cheap is kept for quick edits and bulk work, unless a local model is free", () => {
+  const pickFor = (host, text, ollama) => interviewOptions(text, detectModels({ host, run: machine(["claude"], ollama) })).pick.model;
+  for (const host of ["claude-haiku-5-5", "claude-sonnet-5-5", "gemini-3.8-flash"]) {
+    assert.equal(pickFor(host, "rename the README heading"), host);
+    assert.equal(pickFor(host, "classify 5000 tickets in bulk"), host);
+  }
+  assert.equal(pickFor("claude-sonnet-5-6", "classify 5000 tickets in bulk", "NAME\nqwen4:latest x\n"), "local/qwen4:latest");
+});
+
+test("a fix with a complexity signal is coding at high effort, however it is phrased", () => {
+  for (const text of ["fix the intermittent login failure", "fix the security hole in the auth middleware", "fix the flaky checkout test in production"]) {
+    const r = pick(text, ["anthropic/claude-opus-5-6"]);
+    assert.equal(r.taskType, "agentic coding", text);
+    assert.equal(r.effort.value, "high", text);
+  }
+  assert.equal(pick("fix the wording of this email").taskType, "general");
+});
+
+test("the reason mentions high effort only when high effort is recommended", () => {
+  const r = route(FEATURE, ["local/llama"]);
+  assert.equal(r.effort.value, "default");
+  assert.doesNotMatch(r.reason, /effort/);
 });

@@ -8,7 +8,7 @@
 // Task text is read from stdin (e.g. a quoted heredoc); argv text still works.
 
 const { spawnSync } = require("node:child_process");
-const { DEFAULT_MODEL_CATALOG } = require("./capability-policy");
+const { DEFAULT_MODEL_CATALOG, idsOf, currentId } = require("./capability-policy");
 
 // Effort names are per family; "default" means leave the model's own default.
 const FAMILIES = {
@@ -32,21 +32,22 @@ const TASK_TYPES = [
   { type: "quick edit", re: /\b(rename|typo|reword|one[- ]liner|small (fix|change|edit)|quick (fix|edit)|tweak|fix (the )?(lint|formatting)|bump)\b/i,
     reason: "quick edit: a fast model at low effort; deep reasoning adds latency, not quality" },
   { type: "agentic coding", re: /\b(implement|build|refactor|migrat(e|ion)|debug|fix (the |a )?bug|add (a |the )?(feature|endpoint|test)|write (a |the )?(script|function|component|api)|coding agent|multi[- ]file)\b/i,
-    reason: "agentic coding: strongest tool-using coding model at high effort" },
+    reason: "agentic coding: a strong tool-using coding model" },
   { type: "reasoning-heavy", re: /\b(prove|proof|analy[sz]e|analysis|trade[- ]?offs?|architecture|design (a|the)|why|root cause|math|theorem|strategy|decide|evaluate)\b/i,
-    reason: "reasoning-heavy: strongest reasoning model at high effort" },
+    reason: "reasoning-heavy: a strong reasoning model" },
 ];
 const DEFAULT_TYPE = { type: "general", reason: "general task: a balanced model at its default effort" };
 
-// Preference order per task type; first model the user has wins.
+// Preference order per task type, as catalog slots; first model the user has wins.
 const PREFERENCE = {
-  "cheap/bulk": ["local", "openai/gpt-6-luna", "google/gemini-3.8-flash", "deepseek/deepseek-flash", "qwen/qwen4-35b-a3b", "anthropic/claude-sonnet-5-5"],
-  "quick edit": ["anthropic/claude-sonnet-5-5", "google/gemini-3.8-flash", "openai/gpt-6-luna", "deepseek/deepseek-flash"],
-  "long-context": ["google/gemini-4-carbon", "moonshot/kimi-k3.1-pro", "anthropic/claude-fable-5-2", "qwen/qwen4-max", "openai/gpt-6.3-astra"],
-  "agentic coding": ["anthropic/claude-fable-5-2", "anthropic/claude-opus-5-5", "openai/gpt-6.3-astra", "xai/grok-4.7", "zhipu/glm-5.4", "moonshot/kimi-k3.1-pro", "qwen/qwen4-max"],
-  "reasoning-heavy": ["anthropic/claude-fable-5-2", "openai/gpt-6.3-astra", "anthropic/claude-opus-5-5", "google/gemini-4-carbon", "zhipu/glm-5.4", "xai/grok-4.7"],
-  general: ["anthropic/claude-sonnet-5-5", "openai/gpt-6.3-astra", "google/gemini-4-carbon", "anthropic/claude-fable-5-2"],
+  "cheap/bulk": ["local", "luna", "gemini-flash", "deepseek", "qwen-open", "haiku", "sonnet"],
+  "quick edit": ["sonnet", "haiku", "gemini-flash", "luna", "deepseek"],
+  "long-context": ["gemini", "kimi", "fable", "opus", "qwen", "astra"],
+  "agentic coding": ["opus", "fable", "astra", "grok", "glm", "kimi", "qwen"],
+  "reasoning-heavy": ["fable", "astra", "opus", "gemini", "glm", "grok"],
+  general: ["sonnet", "astra", "gemini", "opus", "fable"],
 };
+const preferredIds = (type) => PREFERENCE[type].flatMap((slot) => (slot === "local" ? ["local"] : idsOf(slot)));
 
 const EFFORT = {
   "cheap/bulk": "low",
@@ -89,16 +90,19 @@ const PROFILE_ANCHORS = {
 };
 const CATALOG_DEFAULTS = () => DEFAULT_MODEL_CATALOG.map((m) => normalizeModel({ id: m.id }));
 
-// CLI on PATH -> the model family it usually runs. opencode is multi-provider, so it is
-// only reported as present.
+// CLI on PATH -> the models it can run. opencode is multi-provider, so it is only
+// reported as present.
 const CLI_MODELS = {
-  claude: "anthropic/claude-sonnet-5-5",
-  codex: "openai/gpt-6.3-astra",
-  gemini: "google/gemini-4-carbon",
-  agy: "google/gemini-4-carbon",
-  grok: "xai/grok-4.7",
-  kimi: "moonshot/kimi-k3.1-pro",
+  claude: ["opus", "sonnet"],
+  codex: ["astra"],
+  gemini: ["gemini"],
+  agy: ["gemini"],
+  grok: ["grok"],
+  kimi: ["kimi"],
 };
+
+// Ollama also lists embedding models, which cannot run a prompt.
+const EMBEDDING_ONLY = /embed|minilm|^bge-/i;
 
 function defaultRun(cmd, args) {
   const r = spawnSync(cmd, args, { encoding: "utf8", timeout: 3000 });
@@ -110,15 +114,19 @@ function detectModels({ host, run = defaultRun } = {}) {
   const found = [];
   const add = (m) => { if (!found.some((f) => f.id === m.id)) found.push(m); };
   if (host) add(normalizeModel({ id: host, host: true }));
-  for (const [cli, id] of Object.entries(CLI_MODELS)) {
-    if (run("sh", ["-c", "command -v " + cli]) !== null) add(normalizeModel({ id, via: cli }));
+  for (const [cli, slots] of Object.entries(CLI_MODELS)) {
+    if (run("sh", ["-c", "command -v " + cli]) === null) continue;
+    for (const id of slots.map(currentId)) {
+      // The host may be the same hosted model under another spelling of its id.
+      if (!found.some((f) => !f.local && matches(f, id))) add(normalizeModel({ id, via: cli }));
+    }
   }
   if (run("sh", ["-c", "command -v opencode"]) !== null) add(normalizeModel({ id: "opencode", via: "opencode" }));
   const ollama = run("ollama", ["list"]);
   if (ollama) {
     for (const line of ollama.split("\n").slice(1)) {
       const name = line.trim().split(/\s+/)[0];
-      if (!name) continue;
+      if (!name || EMBEDDING_ONLY.test(name)) continue;
       const existing = found.find((f) => f.id === "local/" + name);
       if (existing) existing.via = "ollama";
       else add(normalizeModel({ id: "local/" + name, local: true, via: "ollama" }));
@@ -134,7 +142,6 @@ function interviewOptions(text, available) {
   const pick = route(text, models, host0 && host0.id);
   // At most 5 options: the recommended pick first, then the strongest other models,
   // one per family. The user can always type a model that is not listed.
-  const score = (m) => (DEFAULT_MODEL_CATALOG.find((c) => matches(m, c.id)) || { reasoning: 0 }).reasoning;
   const chosen = models.find((m) => m.id === pick.model) || models[0];
   // Keep the host model even when it shares a family with the pick.
   const host = models.find((m) => m.host && m.id !== chosen.id);
@@ -160,6 +167,8 @@ function classifyTask(text) {
   const coding = TASK_TYPES.find((t) => t.type === "agentic coding").re;
   // A coding request that merely mentions summarizing or triage is still coding.
   const hit = TASK_TYPES.find((t) => t.re.test(text) && !(t.type === "cheap/bulk" && coding.test(text)));
+  // "fix the intermittent login failure" is coding although it never says "bug".
+  if (!hit && /\bfix\b/i.test(text) && COMPLEX.test(text)) return TASK_TYPES.find((t) => t.type === "agentic coding");
   return hit || DEFAULT_TYPE;
 }
 
@@ -177,11 +186,16 @@ function effortFor(model, wanted) {
   return { setting: fam.setting, value: best };
 }
 
+// "us.anthropic.claude-x" (Amazon Bedrock) and "claude-x[1m]" (Claude Code) name model claude-x.
+const bare = (id) => id.split("/").pop().toLowerCase().replace(/^(?:[a-z]+\.)?anthropic\./, "").replace(/\[1m\]$/, "");
+
 function matches(model, pref) {
   if (pref === "local") return model.local || model.family === "local";
-  const bare = (s) => s.split("/").pop().toLowerCase();
-  return model.id === pref || bare(model.id) === bare(pref);
+  return bare(model.id) === bare(pref);
 }
+
+const catalogEntry = (model) => DEFAULT_MODEL_CATALOG.find((c) => matches(model, c.id)) || { reasoning: 0 };
+const score = (model) => catalogEntry(model).reasoning;
 
 // A plain bug fix without a complexity signal does not need high effort.
 const COMPLEX = /\b(intermittent|race|deadlock|flaky|sometimes|across|architecture|security|performance|memory leak|production|bazen)\b|multi[- ]file/i;
@@ -204,17 +218,18 @@ function route(text, models, host) {
       profile: "references/runtime/model-profiles.md#" + (Object.hasOwn(PROFILE_ANCHORS, hostModel.family) ? PROFILE_ANCHORS[hostModel.family] : "rules-for-every-current-model"),
     };
   }
-  const prefs = PREFERENCE[task.type];
-  let chosen = null;
+  const prefs = preferredIds(task.type);
+  // A free local model first where the list allows one, then a suitable host, then the list.
+  let chosen = (prefs.includes("local") && models.find((m) => matches(m, "local")))
+    || models.find((m) => m.id === host && prefs.some((pref) => matches(m, pref)));
   for (const pref of prefs) {
-    chosen = models.find((m) => matches(m, pref));
     if (chosen) break;
+    chosen = models.find((m) => matches(m, pref));
   }
   // Nothing from the preference list: fall back to the strongest available by catalog
   // reasoning score, then to the first declared model.
   let reason = task.reason;
   if (!chosen) {
-    const score = (m) => (DEFAULT_MODEL_CATALOG.find((c) => matches(m, c.id)) || { reasoning: 0 }).reasoning;
     chosen = [...models].sort((a, b) => score(b) - score(a))[0];
     reason = task.type + ": no preferred model is available; using the strongest available model";
   }
@@ -223,7 +238,16 @@ function route(text, models, host) {
   }
   const simpleFix = task.type === "agentic coding" && isSimpleFix(text);
   if (simpleFix) reason = "agentic coding: a plain bug fix, so medium effort is enough";
-  const effort = effortFor(chosen, simpleFix ? "medium" : EFFORT[task.type]);
+  let wanted = simpleFix ? "medium" : EFFORT[task.type];
+  if (wanted === "high") {
+    const { startEffort } = catalogEntry(chosen);
+    if (startEffort && !COMPLEX.test(text)) {
+      wanted = startEffort;
+      reason += `; start at ${startEffort} effort, this model's default, and raise it only if the result falls short`;
+    }
+  }
+  const effort = effortFor(chosen, wanted);
+  if (effort.value === "high") reason += "; high effort suits this task";
   return {
     taskType: task.type,
     model: chosen.id,
@@ -268,7 +292,7 @@ if (require.main === module) {
   const opts = parseArgs(process.argv.slice(2));
   const run = (text) => {
     const available = opts.models && opts.models.length
-      ? opts.models.map(normalizeModel)
+      ? opts.models.map((id) => normalizeModel({ id, host: Boolean(opts.host) && matches({ id }, opts.host) }))
       : detectModels({ host: opts.host });
     const q = interviewOptions(text, available);
     if (opts.json) return console.log(JSON.stringify(q, null, 2));

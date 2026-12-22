@@ -55,16 +55,15 @@ const CHECKS = [
     files: ["SKILL.md", "references"],
   },
   {
-    name: "Hardcoded model version strings (use 'opus'/'sonnet'/'haiku' aliases instead)",
+    name: "Hardcoded model version strings (use 'opus'/'sonnet'/'haiku'/'fable' aliases instead)",
     // Any claude-<family>-<major>-<minor> is a hardcoded pin. The CLI
     // resolves the bare alias to whatever is current, so hardcoded forms
-    // freeze in time. Unconditionally banned in skill-side files.
-    pattern: /\bclaude-(?:opus|sonnet|haiku)-\d+-\d+\b/,
+    // freeze in time. Banned in skill-side files, except inside a longer slug
+    // such as the ".../prompting-claude-opus-5-6" guide URL.
+    pattern: /(?<![\w-])claude-(?:opus|sonnet|haiku|fable)-\d+-\d+\b/,
     files: ["SKILL.md", "references", "scripts"],
-    // Routing tables hand provider/model ids to an injected spawn function
-    // (OpenClaw), not to the Claude Code CLI. Their aliases resolve only where
-    // a runtime config defines them, so these two files name exact ids.
-    exclude: ["scripts/capability-policy.js", "scripts/route-model.js", "scripts/route-model.test.js"],
+    // The catalog is the one place exact ids live; the router refers to its slots.
+    exclude: ["scripts/capability-policy.js", "scripts/capability-policy.test.js", "scripts/route-model.test.js"],
   },
 ];
 

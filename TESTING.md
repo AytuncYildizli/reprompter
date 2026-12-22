@@ -125,7 +125,7 @@ Verification scenarios for the RePrompter skill. Run these manually to validate 
 - Compressed From is `Expanded RePrompter prompt`
 - Goal Command is an exact one-line `/goal <summary of expanded prompt>` command
 - Goal Command is substantially richer than the rough user input
-- Expanded prompt's `<execution_notes>` mention that the goal is thread-persistent, that a Haiku evaluator scores the transcript after each turn, that proof must be surfaced in the transcript, and that `/goal pause` / `/goal resume` are available
+- Expanded prompt's `<execution_notes>` mention that the goal is thread-persistent, that Claude Code's evaluator model (Haiku by default) scores the transcript after each turn, that proof must be surfaced in the transcript, and that `/goal clear` removes the goal (it must not mention `/goal pause` or `/goal resume`, which Claude Code does not have)
 - Output does not claim automatic slash-command interception
 - Output does not require any config flag setup (Claude Code has none for `/goal`)
 

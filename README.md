@@ -8,9 +8,9 @@
 
 **Your prompt sucks. Let's fix that.**
 
-[![Version](https://img.shields.io/badge/version-14.0.6-0969da)](https://github.com/aytuncyildizli/reprompter/releases)
+[![Version](https://img.shields.io/badge/version-14.1.0-0969da)](https://github.com/aytuncyildizli/reprompter/releases)
 [![License](https://img.shields.io/github/license/aytuncyildizli/reprompter?color=2da44e)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-101%20passing-2da44e)](#testing)
+[![Tests](https://img.shields.io/badge/tests-114%20passing-2da44e)](#testing)
 [![Stars](https://img.shields.io/github/stars/aytuncyildizli/reprompter?style=flat&color=f0883e)](https://github.com/aytuncyildizli/reprompter/stargazers)
 
 > **v14.0.0:** Repromptverse teams, the Workflow `.workflow.js` mode, Reverse extraction, headless-relay delivery, and the flywheel/telemetry machinery are removed; they remain in git history. What stays: Improve (interview → structured prompt → quality score), One-Shot, `/goal` cards, target model profiles, and interview-based model routing.
@@ -32,7 +32,7 @@ If you don't name a model, the interview asks **"Which model will run this?"** o
 
 | Family | Current models (API id) | Effort / thinking control | Guide |
 |---|---|---|---|
-| Anthropic | Claude Fable 5.2 (`claude-fable-5-2`), Opus 5.5, Sonnet 5.5, Haiku 5.5 | `effort` low to max; Fable 5.2 default `high` | [Prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) |
+| Anthropic | Claude Opus 5.6 (`claude-opus-5-6`), Fable 5.2 (`claude-fable-5-2`), Sonnet 5.6, Haiku 5.5 | `effort` low to max; start at `medium` on Opus 5.6 and Sonnet 5.6, `high` on Fable 5.2 | [Prompting Claude Opus 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6), [best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) |
 | OpenAI | GPT-6.3 Astra (`gpt-6.3-astra`), GPT-6.2 Sol, GPT-6 Luna | reasoning effort low to max | [Using GPT-6.3](https://developers.openai.com/api/docs/guides/latest-model) |
 | Google | Gemini 4 Carbon (`gemini-4-carbon`), Neon, Hydrogen; Gemini 3.8 Flash | `thinking_level` | [Gemini thinking](https://ai.google.dev/gemini-api/docs/thinking) |
 | xAI | Grok 4.7 (`grok-4.7`) | `reasoning_effort` low, medium, high, xhigh | [Grok 4.7](https://docs.grok.com/developers/models/grok-4.7) |
@@ -312,7 +312,7 @@ Then run the generated command in your chosen runtime:
 /goal Migrate billing dashboard API usage to the new API by first mapping current data/report consumers, preserving schemas, filters, exports, scheduled outputs, and historical totals, implementing the smallest compatible adapter changes, adding parity fixtures, and proving compatibility with unit, integration, dashboard smoke, and report export checks.
 ```
 
-On Claude Code (v2.1.139+) the goal is **thread-persistent** — it survives `/resume`, terminal close, and context compaction — and a Haiku evaluator checks the completion condition against the transcript after each turn. Use `/goal pause` and `/goal resume` to handle interruptions. On Codex (alpha) the same `/goal <objective>` shape applies once `features.goals = true` in `~/.codex/config.toml` and a fresh session is started. On Hermes Agent, `/goal` is also persistent and supports `/goal status`, `/goal pause`, `/goal resume`, and `/goal clear`; Hermes defaults to a bounded continuation loop and survives `/resume`.
+On Claude Code (v2.1.139+) the goal is **thread-persistent** — it survives `/resume`, terminal close, and context compaction — and Claude Code's small fast model (Haiku by default; change it with `ANTHROPIC_DEFAULT_HAIKU_MODEL`) checks the completion condition against the transcript after each turn. Use `/goal` to see the status and `/goal clear` to stop; Claude Code has no pause command. On Codex (alpha) the same `/goal <objective>` shape applies once `features.goals = true` in `~/.codex/config.toml` and a fresh session is started. On Hermes Agent, `/goal` is also persistent and supports `/goal status`, `/goal pause`, `/goal resume`, and `/goal clear`; Hermes defaults to a bounded continuation loop and survives `/resume`.
 
 For automation surfaces such as Whip, the same contract is available as a local
 runtime command:
@@ -361,7 +361,7 @@ The prose brief names a real reference, staffs parallel work with a separate har
 
 **Target model profiles** - When you name the model that will run the prompt, or pick one in the "Which model will run this?" interview question, the prompt is shaped with that family's official guidance (`references/runtime/model-profiles.md`).
 
-**Model routing** - The interview question offers the host model plus models detected on the machine, with the router's pick for the task type marked Recommended, plus an effort setting and a one-line reason.
+**Model routing** - The interview question offers the host model plus models detected on the machine, with the router's pick for the task type marked Recommended, plus an effort setting and a one-line reason. The model you are already on is recommended whenever it suits the task.
 
 **2026 Template Alignment** - Templates keep validated structure, roles, success criteria, and delta retries while updating contested guidance: XML is the default but not mandatory, schemas route to structured-output APIs when available.
 
@@ -374,7 +374,7 @@ The single network call in the entire product is the version self-check (`script
 ## Testing
 
 ```bash
-npm run check    # 101 tests
+npm run check    # 114 tests
 npm run test:goal-command  # individual suite example
 ```
 
@@ -383,13 +383,13 @@ npm run test:goal-command  # individual suite example
 | no-cot-scaffolding | 3 |
 | intent-router | 8 |
 | capability-policy (model catalog) | 1 |
-| route-model | 35 |
+| route-model | 48 |
 | artifact-evaluator | 4 |
 | goal-command | 11 |
 | version-check | 21 |
 | hermes-package | 9 |
 | plugin-package | 9 |
-| **Total** | **94** |
+| **Total** | **114** |
 ---
 
 ## Compatibility

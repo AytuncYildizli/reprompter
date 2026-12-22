@@ -47,7 +47,7 @@ After interview completes, immediately:
 2. Generate the full polished prompt
 3. Show quality score (before/after table) for spec-XML. Outcome-prose and design-loop prompts are delivered unscored.
 4. Ask if user wants to execute or copy
-5. For the target model (named by the user, or chosen in the "Which model will run this?" question), apply `references/runtime/model-profiles.md` to the emitted prompt (no CoT scaffolding, outcome over procedure, delegation as expectation-setting); mention any API setting such as effort outside the copyable prompt.
+5. For the target model (named by the user, or chosen in the "Which model will run this?" question), apply `references/runtime/model-profiles.md` to the emitted prompt (no CoT scaffolding, outcome over procedure, delegation as expectation-setting); mention any API setting such as effort outside the copyable prompt. For Opus 5.6, also follow its own subsection there: it says what to leave out of the template and when to add a line.
 
 ```
 ❌ WRONG: Ask interview questions → stop
@@ -219,13 +219,13 @@ Auto-detect tech stack from current working directory ONLY:
 
 ### Target model profiles
 
-When the user names the model or family that will run the prompt (Anthropic, OpenAI, Google, xAI, Qwen, DeepSeek, Kimi, GLM, or a local model), read `references/runtime/model-profiles.md` and shape the emitted prompt for that family. Effort and thinking settings are API parameters: suggest them to the user outside the copyable prompt, never inside it. With no named target, emit the normal template unchanged.
+When the user names the model or family that will run the prompt, or picks it in the interview question (Anthropic, OpenAI, Google, xAI, Qwen, DeepSeek, Kimi, GLM, or a local model), read `references/runtime/model-profiles.md` and shape the emitted prompt for that family. Effort and thinking settings are API parameters: suggest them to the user outside the copyable prompt, never inside it. With no target, emit the normal template unchanged.
 
 ### Model routing (interview question)
 
 If the user already named the model or family that will run the prompt, skip this question and use that model. Otherwise, during the Smart Interview, ask one more question: **"Which model will run this?"**
-- **Options:** the host model plus models detected on the machine. Where `scripts/` helpers are installed, write the task text to a temp file with your file-write tool (not shell echo or a heredoc), in a private temp directory (`mktemp -d`), then run `node scripts/route-model.js --task-file "<path>" --host "<host model>"`, then remove the temp directory (best effort). If you have no file-write tool, run it with stdin redirected from a file that already holds the task (`node scripts/route-model.js --host "<host model>" < "<path>"`): it checks `command -v` for `claude`, `codex`, `gemini`, `agy`, `grok`, `kimi`, `opencode` and runs `ollama list` if Ollama is installed (no network). Without helpers, check the same commands yourself. If nothing is detected, offer the current models from `references/runtime/model-profiles.md`.
-- **At most 5 options, recommended first:** the router's pick for the task type (agentic coding, long-context, quick edit, reasoning-heavy, cheap/bulk, which prefers a local model), marked "(Recommended)" with its effort and a one-line reason. The other options are the strongest remaining detected or catalog models, one per model family, except that the host model is kept even when it shares a family with the recommended pick. The user can pick any option or type another model.
+- **Options:** the host model plus models detected on the machine. Where `scripts/` helpers are installed, write the task text to a temp file with your file-write tool (not shell echo or a heredoc), in a private temp directory (`mktemp -d`), then run `node scripts/route-model.js --task-file "<path>" --host "<host model id>"`, with the exact id of the model you are running on (for example the one in your system prompt), not a display name, then remove the temp directory (best effort). If you have no file-write tool, run it with stdin redirected from a file that already holds the task (`node scripts/route-model.js --host "<host model id>" < "<path>"`): it checks `command -v` for `claude`, `codex`, `gemini`, `agy`, `grok`, `kimi`, `opencode` and runs `ollama list` if Ollama is installed (no network). Without helpers, check the same commands yourself. If nothing is detected, offer the current models from `references/runtime/model-profiles.md`.
+- **At most 5 options, recommended first:** the router's pick for the task type (agentic coding, long-context, quick edit, reasoning-heavy, cheap/bulk, which prefers a local model). It recommends the host model whenever that suits the task, and another model only when the host is a poor fit or a cheaper one is enough (quick edit, cheap/bulk). The pick is marked "(Recommended)" with its effort and a one-line reason. The other options are the strongest remaining detected or catalog models, one per model family, except that the host model is kept even when it shares a family with the recommended pick. The user can pick any option or type another model.
 - **Remember the answer for the rest of the session** and do not ask again; do not write it to a file.
 - Shape the emitted prompt with the chosen model's profile from `references/runtime/model-profiles.md`, and keep effort settings outside the copyable prompt.
 - **Quick Mode** (no interview) and autonomous lanes do not ask; use the host model unless the user named a target.
@@ -256,7 +256,7 @@ Templates may add domain-specific tags beyond the 8 required base tags. Always i
 | `<component_spec>` | ui | Component props, states, layout |
 | `<research_questions>` | research | Specific questions to answer |
 | `<methodology>` | research | Research approach and methods |
-| `<reasoning>` | research | Reasoning notes space (non-sensitive, concise) |
+| `<reasoning>` | research | Evidence standards; not a place to write out reasoning |
 | `<current_state>` | refactor | Before state of the code |
 | `<target_state>` | refactor | Desired after state |
 | `<coverage_requirements>` | testing | What needs test coverage |
