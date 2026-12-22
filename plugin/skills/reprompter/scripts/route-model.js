@@ -208,8 +208,9 @@ function matches(model, pref) {
   return bare(model.id) === bare(pref);
 }
 
-// Like matches(), but a local copy is not the hosted model of the same name.
-const sameModel = (a, b) => a.local === b.local && bare(a.id) === bare(b.id);
+// Like matches(), but a local copy is not the hosted model of the same name, and local
+// models are told apart by their full id.
+const sameModel = (a, b) => a.local === b.local && (a.local ? a.id === b.id : bare(a.id) === bare(b.id));
 
 function findHost(models, id) {
   const host = normalizeModel(id);
@@ -282,7 +283,7 @@ function route(text, models, host, given) {
   const { startEffort } = catalogEntry(chosen);
   if (wanted === "high" && difficulty === "easy") {
     wanted = "medium";
-    reason += "; an easy one, so medium effort is enough";
+    reason += "; an easy one, so high effort is not needed";
   } else if (wanted === "high" && difficulty === "normal" && startEffort) {
     wanted = startEffort;
     reason += `; start at ${startEffort} effort, this model's default, and raise it only if the result falls short`;

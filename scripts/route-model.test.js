@@ -408,3 +408,20 @@ test("with --type the router does not wait for task text on an open stdin", asyn
   child.stdin.destroy();
   assert.equal(code, 0);
 });
+
+test("the reason never names an effort level the model does not get", () => {
+  const easy = { type: "agentic coding", difficulty: "easy" };
+  for (const m of DEFAULT_MODEL_CATALOG) {
+    for (const given of [easy, { ...easy, difficulty: "normal" }, { ...easy, difficulty: "hard" }]) {
+      const r = route("", [m.id], undefined, given);
+      const named = /\b(low|medium|high|xhigh|max) effort (is enough|suits)|start at (\w+) effort/.exec(r.reason);
+      if (named) assert.equal(named[1] || named[3], r.effort.value, m.id + ": " + r.reason);
+    }
+  }
+});
+
+test("local models with the same name in different namespaces are different models", () => {
+  const models = ["local/team-a/qwen4:latest", "local/team-b/qwen4:latest"];
+  assert.equal(route("", models, "local/team-b/qwen4:latest", { type: "general" }).model, "local/team-b/qwen4:latest");
+  assert.notEqual(route("", models.slice(0, 1).concat("openai/gpt-6.3-astra"), "local/team-b/qwen4:latest", { type: "general" }).model, "local/team-a/qwen4:latest");
+});
