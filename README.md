@@ -10,7 +10,7 @@
 
 [![Version](https://img.shields.io/badge/version-14.1.0-0969da)](https://github.com/aytuncyildizli/reprompter/releases)
 [![License](https://img.shields.io/github/license/aytuncyildizli/reprompter?color=2da44e)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-114%20passing-2da44e)](#testing)
+[![Tests](https://img.shields.io/badge/tests-116%20passing-2da44e)](#testing)
 [![Stars](https://img.shields.io/github/stars/aytuncyildizli/reprompter?style=flat&color=f0883e)](https://github.com/aytuncyildizli/reprompter/stargazers)
 
 > **v14.0.0:** Repromptverse teams, the Workflow `.workflow.js` mode, Reverse extraction, headless-relay delivery, and the flywheel/telemetry machinery are removed; they remain in git history. What stays: Improve (interview → structured prompt → quality score), One-Shot, `/goal` cards, target model profiles, and interview-based model routing.
@@ -32,7 +32,7 @@ If you don't name a model, the interview asks **"Which model will run this?"** o
 
 | Family | Current models (API id) | Effort / thinking control | Guide |
 |---|---|---|---|
-| Anthropic | Claude Opus 5.6 (`claude-opus-5-6`), Fable 5.2 (`claude-fable-5-2`), Sonnet 5.6, Haiku 5.5 | `effort` low to max; start at `medium` on Opus 5.6 and Sonnet 5.6, `high` on Fable 5.2 | [Prompting Claude Opus 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6), [best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) |
+| Anthropic | Claude Opus 5.6 (`claude-opus-5-6`), Fable 5.2 (`claude-fable-5-2`), Sonnet 5.6, Haiku 5.5 | `effort` low to max; start at `medium` on Opus 5.6, Sonnet 5.6 and Haiku 5.5, `high` on Fable 5.2 | [Prompting Claude Opus 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6), [best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) |
 | OpenAI | GPT-6.3 Astra (`gpt-6.3-astra`), GPT-6.2 Sol, GPT-6 Luna | reasoning effort low to max | [Using GPT-6.3](https://developers.openai.com/api/docs/guides/latest-model) |
 | Google | Gemini 4 Carbon (`gemini-4-carbon`), Neon, Hydrogen; Gemini 3.8 Flash | `thinking_level` | [Gemini thinking](https://ai.google.dev/gemini-api/docs/thinking) |
 | xAI | Grok 4.7 (`grok-4.7`) | `reasoning_effort` low, medium, high, xhigh | [Grok 4.7](https://docs.grok.com/developers/models/grok-4.7) |
@@ -374,7 +374,7 @@ The single network call in the entire product is the version self-check (`script
 ## Testing
 
 ```bash
-npm run check    # 114 tests
+npm run check    # 116 tests
 npm run test:goal-command  # individual suite example
 ```
 
@@ -383,13 +383,13 @@ npm run test:goal-command  # individual suite example
 | no-cot-scaffolding | 3 |
 | intent-router | 8 |
 | capability-policy (model catalog) | 1 |
-| route-model | 48 |
+| route-model | 50 |
 | artifact-evaluator | 4 |
 | goal-command | 11 |
 | version-check | 21 |
 | hermes-package | 9 |
 | plugin-package | 9 |
-| **Total** | **114** |
+| **Total** | **116** |
 ---
 
 ## Compatibility

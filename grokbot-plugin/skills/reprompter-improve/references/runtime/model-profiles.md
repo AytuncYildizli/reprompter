@@ -20,7 +20,7 @@ Two kinds of guidance live here:
 
 ## Anthropic — Claude Fable 5.2, Opus 5.6, Sonnet 5.6, Haiku 5.5
 
-- Effort is the main control: `low`, `medium`, `high`, `xhigh`, `max`. Start at `high` on Fable 5.2 and at `medium` on Opus 5.6 and Sonnet 5.6, then test the levels on either side. The same level is a different amount of thinking on each model, so do not carry a setting over from an older one.
+- Effort is the main control: `low`, `medium`, `high`, `xhigh`, `max`. Start at `high` on Fable 5.2 and at `medium` on Opus 5.6, Sonnet 5.6 and Haiku 5.5, then test the levels on either side. The same level is a different amount of thinking on each model, so do not carry a setting over from an older one.
 - Fable 5.2, Opus 5.6 and Sonnet 5.6 always think. Do not add "think carefully" style lines, or lines that tell the model to think less; change the effort level instead.
 - For long agentic tasks on Fable 5.2 at lower effort, a short "finish the whole task, do not stop while work is still owed" line helps; at `high` and above it is usually unnecessary.
 - Review lines written for earlier models: standing "delegate" instructions and a token budget shown to the model raised cost or caused side effects on Fable 5.2. Do not put a remaining-token budget into the prompt.
@@ -45,7 +45,7 @@ Opus 5.6 needs less scaffolding than the templates carry, so start by leaving th
 
 | Case | Add to the prompt |
 |---|---|
-| A strict word or character limit (a form field, an SMS, a meta description) | "The limit is {N} and it is strict. Aim for about 70% of it, because replies come out longer than you estimate." |
+| A strict word or character limit (an SMS, a meta description) | "The limit is {N} and it is strict. Aim for about 70% of it, because replies come out longer than you estimate." For a form or application answer, or an edit of the user's own text, write instead: "Stay just under the limit of {N}." |
 | The answer is only a number, and it takes a calculation | "Before you give a number, work the calculation out step by step, in your thinking or with a tool, even when the user asks for the number only." This is the one exception to rule 1. |
 | The document is the full record (a legal review, an audit) | "Do not set yourself a word, page or item target. Keep each point tight, but never shorten the work by leaving points out: the reader uses it as the full record and will not re-read the sources, so anything omitted is lost to them. Keep any summary short and let the body run as long as the material needs." Expect output 25-35% longer. |
 | A component or graphic that should look polished, not only work | "Make visuals look better." Expect 15-40% more output. The One-Shot and design-loop bodies already set a quality bar, so do not add it there. |

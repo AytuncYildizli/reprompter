@@ -118,7 +118,8 @@ function detectModels({ host, run = defaultRun } = {}) {
     if (run("sh", ["-c", "command -v " + cli]) === null) continue;
     for (const id of slots.map(currentId)) {
       // The host may be the same hosted model under another spelling of its id.
-      if (!found.some((f) => !f.local && matches(f, id))) add(normalizeModel({ id, via: cli }));
+      const model = normalizeModel({ id, via: cli });
+      if (!found.some((f) => sameModel(f, model))) add(model);
     }
   }
   if (run("sh", ["-c", "command -v opencode"]) !== null) add(normalizeModel({ id: "opencode", via: "opencode" }));
@@ -164,11 +165,11 @@ function interviewOptions(text, available) {
 }
 
 function classifyTask(text) {
-  const coding = TASK_TYPES.find((t) => t.type === "agentic coding").re;
-  // A coding request that merely mentions summarizing or triage is still coding.
-  const hit = TASK_TYPES.find((t) => t.re.test(text) && !(t.type === "cheap/bulk" && coding.test(text)));
+  const coding = TASK_TYPES.find((t) => t.type === "agentic coding");
   // "fix the intermittent login failure" is coding although it never says "bug".
-  if (!hit && /\bfix\b/i.test(text) && COMPLEX.test(text)) return TASK_TYPES.find((t) => t.type === "agentic coding");
+  const isCoding = coding.re.test(text) || (/\bfix\b/i.test(text) && HARD_BUG.test(text));
+  // A coding request that merely mentions summarizing or triage is still coding.
+  const hit = TASK_TYPES.find((t) => (t === coding ? isCoding : t.re.test(text) && !(t.type === "cheap/bulk" && isCoding)));
   return hit || DEFAULT_TYPE;
 }
 
@@ -186,19 +187,33 @@ function effortFor(model, wanted) {
   return { setting: fam.setting, value: best };
 }
 
-// "us.anthropic.claude-x" (Amazon Bedrock) and "claude-x[1m]" (Claude Code) name model claude-x.
-const bare = (id) => id.split("/").pop().toLowerCase().replace(/^(?:[a-z]+\.)?anthropic\./, "").replace(/\[1m\]$/, "");
+// The same Claude model has several spellings: "us-gov.anthropic.claude-x-v1:0" (Amazon
+// Bedrock), "claude-x@20261201" (Vertex AI), "claude-x[1m]" (Claude Code).
+function bare(id) {
+  const name = id.split("/").pop().toLowerCase();
+  if (!/^(?:[a-z-]+\.)*claude-/.test(name)) return name;
+  return name.replace(/^.*\bclaude-/, "claude-").replace(/(?:[-@]\d{8})?(?:-v\d+(?::\d+)?)?(?:\[1m\])?$/, "");
+}
 
 function matches(model, pref) {
   if (pref === "local") return model.local || model.family === "local";
   return bare(model.id) === bare(pref);
 }
 
+// Like matches(), but a local copy is not the hosted model of the same name.
+const sameModel = (a, b) => a.local === b.local && bare(a.id) === bare(b.id);
+
+function findHost(models, id) {
+  const host = normalizeModel(id);
+  return models.find((m) => m.id === id) || models.find((m) => sameModel(m, host));
+}
+
 const catalogEntry = (model) => DEFAULT_MODEL_CATALOG.find((c) => matches(model, c.id)) || { reasoning: 0 };
 const score = (model) => catalogEntry(model).reasoning;
 
 // A plain bug fix without a complexity signal does not need high effort.
-const COMPLEX = /\b(intermittent|race|deadlock|flaky|sometimes|across|architecture|security|performance|memory leak|production|bazen)\b|multi[- ]file/i;
+const HARD_BUG = /\b(intermittent(ly)?|races?|deadlock(s|ed)?|flak(y|iness)|memory leaks?|security (hole|bug|issue|flaw)s?|vulnerabilit(y|ies))\b/i;
+const COMPLEX = new RegExp(HARD_BUG.source + /|\b(sometimes|across|architecture|security|performance|production|bazen)\b|multi[- ]file/.source, "i");
 const isSimpleFix = (text) => /\b(fix|düzelt)\b/i.test(text) && /\bbugs?\b/i.test(text) && !COMPLEX.test(text)
   && !/\b(implement|build|refactor|migrat(e|ion)|add|write|and)\b/i.test(text);
 
@@ -207,7 +222,8 @@ function route(text, models, host) {
   models = models.map(normalizeModel);
   text = text || "";
   const task = classifyTask(text);
-  const hostModel = host && normalizeModel({ id: host });
+  const listedHost = host && findHost(models, host);
+  const hostModel = listedHost || (host && normalizeModel(host));
   if (hostModel && hostModel.local && task.type === "cheap/bulk") {
     return {
       taskType: task.type,
@@ -221,7 +237,7 @@ function route(text, models, host) {
   const prefs = preferredIds(task.type);
   // A free local model first where the list allows one, then a suitable host, then the list.
   let chosen = (prefs.includes("local") && models.find((m) => matches(m, "local")))
-    || models.find((m) => m.id === host && prefs.some((pref) => matches(m, pref)));
+    || (listedHost && (task === DEFAULT_TYPE || prefs.some((pref) => matches(listedHost, pref))) && listedHost);
   for (const pref of prefs) {
     if (chosen) break;
     chosen = models.find((m) => matches(m, pref));
@@ -288,11 +304,18 @@ function parseArgs(argv) {
   return opts;
 }
 
+function listedModels(ids, hostId) {
+  const models = ids.map(normalizeModel);
+  const host = hostId && findHost(models, hostId);
+  if (host) host.host = true;
+  return models;
+}
+
 if (require.main === module) {
   const opts = parseArgs(process.argv.slice(2));
   const run = (text) => {
     const available = opts.models && opts.models.length
-      ? opts.models.map((id) => normalizeModel({ id, host: Boolean(opts.host) && matches({ id }, opts.host) }))
+      ? listedModels(opts.models, opts.host)
       : detectModels({ host: opts.host });
     const q = interviewOptions(text, available);
     if (opts.json) return console.log(JSON.stringify(q, null, 2));

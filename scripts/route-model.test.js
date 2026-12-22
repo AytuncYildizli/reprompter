@@ -43,10 +43,11 @@ test("models without their own starting effort keep the task default", () => {
 });
 
 test("an Opus 5.6 host is recommended for coding, however its id is written", () => {
-  for (const host of ["claude-opus-5-6", "claude-opus-5-6[1m]", "us.anthropic.claude-opus-5-6", "global.anthropic.claude-opus-5-6"]) {
+  for (const host of ["claude-opus-5-6", "claude-opus-5-6[1m]", "us.anthropic.claude-opus-5-6", "us-gov.anthropic.claude-opus-5-6", "anthropic.claude-opus-5-6-v1:0", "claude-opus-5-6@20261201"]) {
     const q = interviewOptions(FEATURE, detectModels({ host, run: machine(["claude", "codex"]) }));
     assert.equal(q.pick.model, host);
     assert.equal(q.pick.effort.value, "medium", host);
+    assert.deepEqual(q.options.map((o) => o.id), [host, "openai/gpt-6.3-astra"]);
   }
 });
 
@@ -321,6 +322,15 @@ test("--host is honored when --models lists the choices", () => {
   const cli = path.join(__dirname, "route-model.js");
   const r = spawnSync(process.execPath, [cli, "--json", "--models", "openai/gpt-6.3-astra,claude-opus-5-6", "--host", "gpt-6.3-astra", FEATURE], { encoding: "utf8" });
   assert.equal(JSON.parse(r.stdout).pick.model, "openai/gpt-6.3-astra");
+  const both = spawnSync(process.execPath, [cli, "--json", "--models", "local/kimi-k3.1-pro,moonshot/kimi-k3.1-pro", "--host", "kimi-k3.1-pro", FEATURE], { encoding: "utf8" });
+  assert.equal(JSON.parse(both.stdout).pick.model, "moonshot/kimi-k3.1-pro");
+});
+
+test("a general task stays on whatever model the user is on", () => {
+  for (const host of ["kimi-k3.1-pro", "grok-4.7", "claude-haiku-5-5", "local/llama", "some-new-model"]) {
+    const q = interviewOptions("write an email to the team", detectModels({ host, run: machine(["claude"]) }));
+    assert.equal(q.pick.model, host);
+  }
 });
 
 test("embedding models from ollama are not offered", () => {
@@ -338,16 +348,27 @@ test("a host that is already cheap is kept for quick edits and bulk work, unless
 });
 
 test("a fix with a complexity signal is coding at high effort, however it is phrased", () => {
-  for (const text of ["fix the intermittent login failure", "fix the security hole in the auth middleware", "fix the flaky checkout test in production"]) {
+  for (const text of ["fix the intermittent login failure", "fix the security hole in the auth middleware", "fix the flaky checkout test in production", "fix the login that fails intermittently", "fix the deadlocks in the worker", "fix the intermittent failure in the triage service"]) {
     const r = pick(text, ["anthropic/claude-opus-5-6"]);
     assert.equal(r.taskType, "agentic coding", text);
     assert.equal(r.effort.value, "high", text);
   }
-  assert.equal(pick("fix the wording of this email").taskType, "general");
+  assert.equal(pick("debug the login that fails intermittently", ["anthropic/claude-opus-5-6"]).effort.value, "high");
+  for (const text of ["fix the wording of this email", "fix the tone of this email, it sometimes sounds rude", "fix the grammar across this essay"]) {
+    assert.equal(pick(text).taskType, "general", text);
+  }
 });
 
 test("the reason mentions high effort only when high effort is recommended", () => {
   const r = route(FEATURE, ["local/llama"]);
   assert.equal(r.effort.value, "default");
   assert.doesNotMatch(r.reason, /effort/);
+});
+
+test("route finds the host among the models under another spelling, and keeps what is known about it", () => {
+  const models = ["openai/gpt-6.3-astra", "anthropic/claude-opus-5-6"];
+  assert.equal(route(FEATURE, models, "gpt-6.3-astra").model, "openai/gpt-6.3-astra");
+  assert.equal(route(FEATURE, models, "us.anthropic.claude-opus-5-6").model, "anthropic/claude-opus-5-6");
+  const q = interviewOptions("classify 5000 tickets in bulk", ["local/qwen4:latest", { id: "my-local", family: "local", host: true }]);
+  assert.equal(q.pick.model, "my-local");
 });
