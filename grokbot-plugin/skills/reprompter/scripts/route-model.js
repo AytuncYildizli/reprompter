@@ -4,8 +4,9 @@
 // effort, with a one-line reason. Deterministic rules table; no network calls.
 // Also builds the interview question "Which model will run this?" from models detected
 // on the machine (best effort, no network).
-// usage: node scripts/route-model.js --task-file <path> | node scripts/route-model.js [--host <model>] [--models a,b] [--json]
-// Task text is read from stdin (e.g. a quoted heredoc); argv text still works.
+// usage: node scripts/route-model.js --type <task type> [--difficulty easy|normal|hard] [--host <model>] [--models a,b] [--json]
+// The agent has read the task, so it names the type. Without --type the router guesses the
+// type from keywords in the task text (--task-file, argv or stdin), which misreads some wording.
 
 const { spawnSync } = require("node:child_process");
 const { DEFAULT_MODEL_CATALOG, idsOf, currentId } = require("./capability-policy");
@@ -137,10 +138,10 @@ function detectModels({ host, run = defaultRun } = {}) {
 }
 
 // Options for the interview question: recommended first, then the rest.
-function interviewOptions(text, available) {
+function interviewOptions(text, available, given) {
   const models = available && available.length ? available.map(normalizeModel) : CATALOG_DEFAULTS();
   const host0 = models.find((m) => m.host);
-  const pick = route(text, models, host0 && host0.id);
+  const pick = route(text, models, host0 && host0.id, given);
   // At most 5 options: the recommended pick first, then the strongest other models,
   // one per family. The user can always type a model that is not listed.
   const chosen = models.find((m) => m.id === pick.model) || models[0];
@@ -167,14 +168,14 @@ function interviewOptions(text, available) {
 function classifyTask(text) {
   const coding = TASK_TYPES.find((t) => t.type === "agentic coding");
   // "fix the intermittent login failure" is coding although it never says "bug".
-  const hardFix = /\bfix\b/i.test(text) && HARD_BUG.test(text);
+  const hardFix = /\bfix\b/i.test(text) && HARD_BUG.test(text) && !/\b(wording|tone|grammar|spelling|phrasing)\b/i.test(text);
   const isCoding = hardFix || coding.re.test(text);
   const hit = TASK_TYPES.find((t) => {
     if (t === coding) return isCoding;
     // A coding request that merely mentions summarizing or triage is still coding.
     if (t.type === "cheap/bulk" && isCoding) return false;
-    // A "quick fix" for a race or an intermittent failure is not a quick edit.
-    if (t.type === "quick edit" && hardFix) return false;
+    // A "quick fix" for a bug is not a quick edit.
+    if (t.type === "quick edit" && (hardFix || /\bfix\b.*\bbugs?\b/i.test(text))) return false;
     return t.re.test(text);
   });
   return hit || DEFAULT_TYPE;
@@ -230,11 +231,23 @@ const HARD_BUG = new RegExp([
 const isSimpleFix = (text) => /\b(fix|düzelt)\b/i.test(text) && /\bbugs?\b/i.test(text) && !COMPLEX.test(text)
   && !/\b(implement|build|refactor|migrat(e|ion)|add|write|and)\b/i.test(text);
 
-function route(text, models, host) {
+const DIFFICULTIES = ["easy", "normal", "hard"];
+
+// The agent's own reading of the task wins; keywords are the fallback.
+function assess(text, given = {}) {
+  if (given.type) {
+    const task = [...TASK_TYPES, DEFAULT_TYPE].find((t) => t.type === given.type);
+    return { task, difficulty: given.difficulty || "normal" };
+  }
+  const task = classifyTask(text);
+  const guess = COMPLEX.test(text) ? "hard" : task.type === "agentic coding" && isSimpleFix(text) ? "easy" : "normal";
+  return { task, difficulty: given.difficulty || guess };
+}
+
+function route(text, models, host, given) {
   if (!models || !models.length) models = CATALOG_DEFAULTS();
   models = models.map(normalizeModel);
-  text = text || "";
-  const task = classifyTask(text);
+  const { task, difficulty } = assess((text || "").replace(/\s+/g, " "), given);
   const listedHost = host && findHost(models, host);
   const hostModel = listedHost || (host && normalizeModel(host));
   if (hostModel && hostModel.local && task.type === "cheap/bulk") {
@@ -265,15 +278,14 @@ function route(text, models, host) {
   if (task.type === "cheap/bulk" && (chosen.local || chosen.family === "local")) {
     reason = "cheap/bulk: runs on your local model, so no API cost";
   }
-  const simpleFix = task.type === "agentic coding" && isSimpleFix(text);
-  if (simpleFix) reason = "agentic coding: a plain bug fix, so medium effort is enough";
-  let wanted = simpleFix ? "medium" : EFFORT[task.type];
-  if (wanted === "high") {
-    const { startEffort } = catalogEntry(chosen);
-    if (startEffort && !COMPLEX.test(text)) {
-      wanted = startEffort;
-      reason += `; start at ${startEffort} effort, this model's default, and raise it only if the result falls short`;
-    }
+  let wanted = EFFORT[task.type];
+  const { startEffort } = catalogEntry(chosen);
+  if (wanted === "high" && difficulty === "easy") {
+    wanted = "medium";
+    reason += "; an easy one, so medium effort is enough";
+  } else if (wanted === "high" && difficulty === "normal" && startEffort) {
+    wanted = startEffort;
+    reason += `; start at ${startEffort} effort, this model's default, and raise it only if the result falls short`;
   }
   const effort = effortFor(chosen, wanted);
   if (effort.value === "high") reason += "; high effort suits this task";
@@ -304,6 +316,16 @@ function parseArgs(argv) {
     }
     else if (argv[i] === "--host") opts.host = argv[++i];
     else if (argv[i] === "--json") opts.json = true;
+    else if (argv[i] === "--type" || argv[i] === "--difficulty") {
+      const flag = argv[i];
+      const valid = flag === "--type" ? [...TASK_TYPES, DEFAULT_TYPE].map((t) => t.type) : DIFFICULTIES;
+      const value = argv[++i];
+      if (!valid.includes(value)) {
+        console.error(`${flag} must be one of: ${valid.join(", ")}`);
+        process.exit(2);
+      }
+      opts[flag.slice(2)] = value;
+    }
     else if (argv[i] === "--task-file") {
       const value = argv[i + 1];
       if (!value || value.startsWith("--")) {
@@ -330,7 +352,7 @@ if (require.main === module) {
     const available = opts.models && opts.models.length
       ? listedModels(opts.models, opts.host)
       : detectModels({ host: opts.host });
-    const q = interviewOptions(text, available);
+    const q = interviewOptions(text, available, { type: opts.type, difficulty: opts.difficulty });
     if (opts.json) return console.log(JSON.stringify(q, null, 2));
     const p = q.pick;
     const e = p.effort.value === "default" ? p.effort.setting + "=default" : p.effort.setting + "=" + p.effort.value;
@@ -344,7 +366,8 @@ if (require.main === module) {
       console.log("Note: no local runtime (ollama) detected; the local host model is listed but was not verified.");
     }
   };
-  if (opts.taskFile) {
+  if (opts.type) run("");
+  else if (opts.taskFile) {
     // Read-only: the caller owns the file and cleans it up.
     let text;
     try {

@@ -18,6 +18,7 @@
 
 ### Changed
 
+- **The agent names the task type.** It passes `--type` and `--difficulty` to `route-model.js` instead of the task text. The router used to guess the type from keywords, which misread requests such as "fix the wording of this email about a 5K race". The task text is no longer written to a temp file. Without `--type`, the keyword guess still works, and `--task-file` is still accepted.
 - With no host model, agentic coding recommends Opus 5.6 before Fable 5.2. Claude Code's docs call Opus the recommended starting point for most coding, and Fable the choice for the hardest and longest tasks.
 - Model ids live only in `scripts/capability-policy.js`, grouped by slot. A new release is one line there; the router needs no edit, and `validate:tool-refs` now rejects a Claude id in it.
 

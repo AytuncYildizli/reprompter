@@ -5,7 +5,7 @@ const test = require("node:test");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { spawnSync } = require("node:child_process");
+const { spawn, spawnSync } = require("node:child_process");
 const { route, detectModels, interviewOptions, normalizeModel } = require("./route-model");
 const { DEFAULT_MODEL_CATALOG, currentId } = require("./capability-policy");
 
@@ -348,14 +348,16 @@ test("a host that is already cheap is kept for quick edits and bulk work, unless
 });
 
 test("a fix with a complexity signal is coding at high effort, however it is phrased", () => {
-  for (const text of ["fix the intermittent login failure", "fix the security hole in the auth middleware", "fix the flaky checkout test in production", "fix the login that fails intermittently", "fix the deadlocks in the worker", "fix the intermittent failure in the triage service", "quick fix for the intermittent login failure", "fix the race condition in the worker pool"]) {
+  for (const text of ["fix the intermittent login failure", "fix the security hole in the auth middleware", "fix the flaky checkout test in production", "fix the login that fails intermittently", "fix the deadlocks in the worker", "fix the intermittent failure in the triage service", "quick fix for the intermittent login failure", "fix the race condition in the worker pool", "fix the intermittent\nlogin failure",
+    "Quick fix the bug in production"]) {
     const r = pick(text, ["anthropic/claude-opus-5-6"]);
     assert.equal(r.taskType, "agentic coding", text);
     assert.equal(r.effort.value, "high", text);
   }
   assert.equal(pick("debug the login that fails intermittently", ["anthropic/claude-opus-5-6"]).effort.value, "high");
   for (const text of ["fix the wording of this email", "fix the tone of this email, it sometimes sounds rude", "fix the grammar across this essay",
-    "fix the wording of this email about Saturday's 5K race", "fix the intermittent fasting plan", "fix the flaky pastry recipe"]) {
+    "fix the wording of this email about Saturday's 5K race", "fix the intermittent fasting plan", "fix the flaky pastry recipe",
+    "fix the wording of this security issue report"]) {
     assert.equal(pick(text).taskType, "general", text);
   }
 });
@@ -372,4 +374,37 @@ test("route finds the host among the models under another spelling, and keeps wh
   assert.equal(route(FEATURE, models, "us.anthropic.claude-opus-5-6").model, "anthropic/claude-opus-5-6");
   const q = interviewOptions("classify 5000 tickets in bulk", ["local/qwen4:latest", { id: "my-local", family: "local", host: true }]);
   assert.equal(q.pick.model, "my-local");
+});
+
+test("--type and --difficulty come from the agent and win over the wording", () => {
+  const cli = path.join(__dirname, "route-model.js");
+  const run = (...args) => JSON.parse(spawnSync(process.execPath, [cli, "--json", "--models", "claude-opus-5-6,anthropic/claude-sonnet-5-6", "--host", "claude-opus-5-6", ...args], { encoding: "utf8" }).stdout).pick;
+  const effort = (...args) => run("--type", ...args).effort.value;
+  assert.equal(run("--type", "agentic coding").model, "claude-opus-5-6");
+  assert.equal(effort("agentic coding"), "medium");
+  assert.equal(effort("agentic coding", "--difficulty", "hard"), "high");
+  assert.equal(effort("reasoning-heavy", "--difficulty", "hard"), "high");
+  assert.equal(run("--type", "quick edit").model, "anthropic/claude-sonnet-5-6");
+  assert.equal(run("--type", "general", "implement the race condition fix").taskType, "general");
+  const fable = (difficulty) => route("", ["claude-fable-5-2"], undefined, { type: "agentic coding", difficulty }).effort.value;
+  assert.deepEqual(["easy", "normal", "hard"].map(fable), ["medium", "high", "high"]);
+});
+
+test("--type and --difficulty reject unknown values and name the valid ones", () => {
+  const cli = path.join(__dirname, "route-model.js");
+  for (const [args, valid] of [[["--type", "coding"], /agentic coding/], [["--type"], /agentic coding/], [["--type", "general", "--difficulty", "extreme"], /easy, normal, hard/]]) {
+    const r = spawnSync(process.execPath, [cli, ...args], { encoding: "utf8", input: "" });
+    assert.equal(r.status, 2, args.join(" "));
+    assert.match(r.stderr, valid);
+  }
+});
+
+test("with --type the router does not wait for task text on an open stdin", async () => {
+  const child = spawn(process.execPath, [path.join(__dirname, "route-model.js"), "--type", "general", "--models", "claude-opus-5-6"], { stdio: "pipe" });
+  const code = await new Promise((resolve) => {
+    const timer = setTimeout(() => { child.kill(); resolve("still waiting"); }, 5000);
+    child.on("exit", (c) => { clearTimeout(timer); resolve(c); });
+  });
+  child.stdin.destroy();
+  assert.equal(code, 0);
 });
