@@ -102,7 +102,7 @@ const CLI_MODELS = {
 };
 
 // Ollama also lists embedding models, which cannot run a prompt.
-const EMBEDDING_ONLY = /embed|minilm|^bge-/i;
+const EMBEDDING_ONLY = /embed|minilm|(^|\/)bge-/i;
 
 function defaultRun(cmd, args) {
   const r = spawnSync(cmd, args, { encoding: "utf8", timeout: 3000 });
@@ -167,9 +167,16 @@ function interviewOptions(text, available) {
 function classifyTask(text) {
   const coding = TASK_TYPES.find((t) => t.type === "agentic coding");
   // "fix the intermittent login failure" is coding although it never says "bug".
-  const isCoding = coding.re.test(text) || (/\bfix\b/i.test(text) && HARD_BUG.test(text));
-  // A coding request that merely mentions summarizing or triage is still coding.
-  const hit = TASK_TYPES.find((t) => (t === coding ? isCoding : t.re.test(text) && !(t.type === "cheap/bulk" && isCoding)));
+  const hardFix = /\bfix\b/i.test(text) && HARD_BUG.test(text);
+  const isCoding = hardFix || coding.re.test(text);
+  const hit = TASK_TYPES.find((t) => {
+    if (t === coding) return isCoding;
+    // A coding request that merely mentions summarizing or triage is still coding.
+    if (t.type === "cheap/bulk" && isCoding) return false;
+    // A "quick fix" for a race or an intermittent failure is not a quick edit.
+    if (t.type === "quick edit" && hardFix) return false;
+    return t.re.test(text);
+  });
   return hit || DEFAULT_TYPE;
 }
 

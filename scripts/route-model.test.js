@@ -334,7 +334,7 @@ test("a general task stays on whatever model the user is on", () => {
 });
 
 test("embedding models from ollama are not offered", () => {
-  const list = "NAME ID SIZE MODIFIED\nqwen3-embedding:8b a 1 GB now\nnomic-embed-text:latest b 1 GB now\nbge-m3:latest c 1 GB now\nall-minilm:latest d 1 GB now\nqwen4:latest e 9 GB now\n";
+  const list = "NAME ID SIZE MODIFIED\nqwen3-embedding:8b a 1 GB now\nnomic-embed-text:latest b 1 GB now\nbge-m3:latest c 1 GB now\nmyorg/bge-m3:latest f 1 GB now\nall-minilm:latest d 1 GB now\nqwen4:latest e 9 GB now\n";
   assert.deepEqual(detectModels({ run: machine([], list) }).map((m) => m.id), ["local/qwen4:latest"]);
 });
 
@@ -348,7 +348,7 @@ test("a host that is already cheap is kept for quick edits and bulk work, unless
 });
 
 test("a fix with a complexity signal is coding at high effort, however it is phrased", () => {
-  for (const text of ["fix the intermittent login failure", "fix the security hole in the auth middleware", "fix the flaky checkout test in production", "fix the login that fails intermittently", "fix the deadlocks in the worker", "fix the intermittent failure in the triage service"]) {
+  for (const text of ["fix the intermittent login failure", "fix the security hole in the auth middleware", "fix the flaky checkout test in production", "fix the login that fails intermittently", "fix the deadlocks in the worker", "fix the intermittent failure in the triage service", "quick fix for the intermittent login failure"]) {
     const r = pick(text, ["anthropic/claude-opus-5-6"]);
     assert.equal(r.taskType, "agentic coding", text);
     assert.equal(r.effort.value, "high", text);
