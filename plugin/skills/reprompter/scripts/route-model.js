@@ -219,8 +219,14 @@ const catalogEntry = (model) => DEFAULT_MODEL_CATALOG.find((c) => matches(model,
 const score = (model) => catalogEntry(model).reasoning;
 
 // A plain bug fix without a complexity signal does not need high effort.
-const HARD_BUG = /\b(intermittent(ly)?|races?|deadlock(s|ed)?|flak(y|iness)|memory leaks?|security (hole|bug|issue|flaw)s?|vulnerabilit(y|ies))\b/i;
-const COMPLEX = new RegExp(HARD_BUG.source + /|\b(sometimes|across|architecture|security|performance|production|bazen)\b|multi[- ]file/.source, "i");
+const COMPLEX = /\b(intermittent(ly)?|races?|deadlock(s|ed)?|flak(y|iness)|memory leaks?|vulnerabilit(y|ies)|sometimes|across|architecture|security|performance|production|bazen)\b|multi[- ]file/i;
+// Stricter than COMPLEX, because it decides that a request is coding at all: "intermittent"
+// and "flaky" need a failure word nearby, and "race" alone may be a 5K race.
+const HARD_BUG = new RegExp([
+  /\b(race conditions?|data races?|deadlock(s|ed)?|memory leaks?|security (hole|bug|issue|flaw)s?|vulnerabilit(y|ies))\b/,
+  /\b(intermittent(ly)?|flaky)\b.*\b(fail\w*|errors?|crash\w*|tests?|timeouts?|builds?)\b/,
+  /\b(fail\w*|errors?|crash\w*|timeouts?)\b.*\bintermittent(ly)?\b/,
+].map((re) => re.source).join("|"), "i");
 const isSimpleFix = (text) => /\b(fix|düzelt)\b/i.test(text) && /\bbugs?\b/i.test(text) && !COMPLEX.test(text)
   && !/\b(implement|build|refactor|migrat(e|ion)|add|write|and)\b/i.test(text);
 

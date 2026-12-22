@@ -348,13 +348,14 @@ test("a host that is already cheap is kept for quick edits and bulk work, unless
 });
 
 test("a fix with a complexity signal is coding at high effort, however it is phrased", () => {
-  for (const text of ["fix the intermittent login failure", "fix the security hole in the auth middleware", "fix the flaky checkout test in production", "fix the login that fails intermittently", "fix the deadlocks in the worker", "fix the intermittent failure in the triage service", "quick fix for the intermittent login failure"]) {
+  for (const text of ["fix the intermittent login failure", "fix the security hole in the auth middleware", "fix the flaky checkout test in production", "fix the login that fails intermittently", "fix the deadlocks in the worker", "fix the intermittent failure in the triage service", "quick fix for the intermittent login failure", "fix the race condition in the worker pool"]) {
     const r = pick(text, ["anthropic/claude-opus-5-6"]);
     assert.equal(r.taskType, "agentic coding", text);
     assert.equal(r.effort.value, "high", text);
   }
   assert.equal(pick("debug the login that fails intermittently", ["anthropic/claude-opus-5-6"]).effort.value, "high");
-  for (const text of ["fix the wording of this email", "fix the tone of this email, it sometimes sounds rude", "fix the grammar across this essay"]) {
+  for (const text of ["fix the wording of this email", "fix the tone of this email, it sometimes sounds rude", "fix the grammar across this essay",
+    "fix the wording of this email about Saturday's 5K race", "fix the intermittent fasting plan", "fix the flaky pastry recipe"]) {
     assert.equal(pick(text).taskType, "general", text);
   }
 });

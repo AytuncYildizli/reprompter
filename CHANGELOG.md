@@ -12,6 +12,7 @@
 - **Effort was too high for Opus.** Opus 5.6, Opus 5.5, Sonnet 5.6 and Haiku 5.5 now start at `medium`, their own default, and go to `high` for coding, reasoning and long-context tasks with a complexity signal such as intermittent, security, or across files. Other models keep `high` for those tasks. "Fix the intermittent login failure" now counts as coding even though it never says "bug".
 - **Embedding models were offered as prompt runners.** Models such as `qwen3-embedding` or `bge-m3` in `ollama list` could be recommended for bulk work. They are now skipped.
 - `--host` is honored when `--models` is also given.
+- Quick Mode and `/goal` wrote for the host model but never applied its profile. They now do.
 - The `/goal` notes presented Claude Code's Haiku evaluator as fixed. They now say it is Claude Code's default and how to change it.
 - The Claude Code `/goal` notes listed `/goal pause` and `/goal resume`, which Claude Code does not have. They now list `/goal` for status and `/goal clear`. Codex and Hermes keep theirs.
 

@@ -1,6 +1,6 @@
 # Model Profiles (current as of 15 Dec 2026; Anthropic checked 22 Dec 2026)
 
-Use this file when the target model is known: the user named it ("for GPT-6.3", "this goes to Qwen4 locally", "target: Grok") or picked it in the "Which model will run this?" question. With no target, emit the normal template unchanged.
+Use this file when the target model is known: the user named it ("for GPT-6.3", "this goes to Qwen4 locally", "target: Grok") or picked it in the "Which model will run this?" question, or no question is asked (Quick Mode, `/goal`) and the prompt will run on the host model. With no known target, emit the normal template unchanged.
 
 Two kinds of guidance live here:
 
@@ -9,7 +9,7 @@ Two kinds of guidance live here:
 
 ## Rules for every current model
 
-1. **No chain-of-thought scaffolding.** Current models reason internally. Do not add "think step by step", "show your reasoning", "let's think step by step", or a fixed reasoning plan. State the goal, the constraints, and how the result is checked. (RePrompter already does this: see "Reasoning-friendly prompting" in SKILL.md.)
+1. **No chain-of-thought scaffolding.** Current models reason internally. Do not add "think step by step", "show your reasoning", "let's think step by step", or a fixed reasoning plan. State the goal, the constraints, and how the result is checked. (RePrompter already does this: see "Reasoning-friendly prompting" in SKILL.md.) The one exception is a number-only answer on Opus 5.6, described below.
 2. **Outcome over procedure.** Describe what done looks like and the load-bearing constraints; leave the method to the model unless the method itself is a requirement.
 3. **Structured output goes through the API when the caller owns the request.** Name the shape in `<output_format>`; embed a full schema in the prompt only as a fallback. Never use an assistant prefill.
 4. **Plain emphasis.** Use capitals (`MUST`, `CRITICAL`) only for safety or contract boundaries; aggressive emphasis makes current models over-comply or over-trigger tools.

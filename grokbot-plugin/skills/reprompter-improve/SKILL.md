@@ -219,7 +219,7 @@ Auto-detect tech stack from current working directory ONLY:
 
 ### Target model profiles
 
-When the user names the model or family that will run the prompt, or picks it in the interview question (Anthropic, OpenAI, Google, xAI, Qwen, DeepSeek, Kimi, GLM, or a local model), read `references/runtime/model-profiles.md` and shape the emitted prompt for that family. Effort and thinking settings are API parameters: suggest them to the user outside the copyable prompt, never inside it. With no target, emit the normal template unchanged.
+When the user names the model or family that will run the prompt, or picks it in the interview question (Anthropic, OpenAI, Google, xAI, Qwen, DeepSeek, Kimi, GLM, or a local model), or when no question is asked (Quick Mode, `/goal`) and the prompt will run on the host model, read `references/runtime/model-profiles.md` and shape the emitted prompt for that family. Effort and thinking settings are API parameters: suggest them to the user outside the copyable prompt, never inside it. With no known target, emit the normal template unchanged.
 
 ### Model routing (interview question)
 
@@ -228,7 +228,7 @@ If the user already named the model or family that will run the prompt, skip thi
 - **At most 5 options, recommended first:** the router's pick for the task type (agentic coding, long-context, quick edit, reasoning-heavy, cheap/bulk, which prefers a local model). It recommends the host model whenever that suits the task, and another model only when the host is a poor fit or a cheaper one is enough (quick edit, cheap/bulk). The pick is marked "(Recommended)" with its effort and a one-line reason. The other options are the strongest remaining detected or catalog models, one per model family, except that the host model is kept even when it shares a family with the recommended pick. The user can pick any option or type another model.
 - **Remember the answer for the rest of the session** and do not ask again; do not write it to a file.
 - Shape the emitted prompt with the chosen model's profile from `references/runtime/model-profiles.md`, and keep effort settings outside the copyable prompt.
-- **Quick Mode** (no interview) and autonomous lanes do not ask; use the host model unless the user named a target.
+- **Quick Mode** (no interview) and autonomous lanes do not ask; use the host model and its profile, unless the user named a target or the prompt will run in another tool.
 
 ### Emphasis calibration
 
