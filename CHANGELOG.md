@@ -1,3 +1,27 @@
+## v14.1.0 (2026-12-22) — Claude Opus 5.6
+
+### Added
+
+- **Opus 5.6 prompt profile.** `references/runtime/model-profiles.md` now says what to leave out of a prompt for Opus 5.6 (self-checks that name no check, blanket "be concise" rules, "at least N sources" quotas, requests to write out reasoning) and which line to add only when a case applies (strict word limit, number-only answer, full-record document, polished visuals, estimates for people, API research). Based on Anthropic's Opus 5.6 prompting guide.
+- Opus 5.6, Sonnet 5.6 and Haiku 5.5 in the model catalog. Opus 5.5 and Sonnet 5.5 stay as older entries, because Opus 5.6 needs 30-day data retention and some organizations cannot use it.
+
+### Fixed
+
+- **The router did not recognize Opus 5.6.** With an Opus 5.6 host it recommended GPT-6.3 Astra or Sonnet 5.5 for coding. It also assumed the `claude` CLI only runs Sonnet, so Opus was never offered unless it was the host. Other spellings of a Claude id now match too: `claude-...[1m]`, Amazon Bedrock prefixes and version suffixes, and Vertex AI dates.
+- **The router moved people off a model that was fine.** The host model is now the recommendation whenever it suits the task. Another model is recommended only when the host is a poor fit, or when a cheaper one is enough: a large model on a quick edit or bulk job. A host that is already cheap, such as Haiku 5.5, is kept, and a general task stays on whatever model the user is on.
+- **Effort was too high for Opus.** Opus 5.6, Opus 5.5, Sonnet 5.6 and Haiku 5.5 now start at `medium`, their own default, and go to `high` for coding, reasoning and long-context tasks with a complexity signal such as intermittent, security, or across files. Other models keep `high` for those tasks. "Fix the intermittent login failure" now counts as coding even though it never says "bug".
+- **Embedding models were offered as prompt runners.** Models such as `qwen3-embedding` or `bge-m3` in `ollama list` could be recommended for bulk work. They are now skipped.
+- `--host` is honored when `--models` is also given.
+- Quick Mode and `/goal` wrote for the host model but never applied its profile. They now do.
+- The `/goal` notes presented Claude Code's Haiku evaluator as fixed. They now say it is Claude Code's default and how to change it.
+- The Claude Code `/goal` notes listed `/goal pause` and `/goal resume`, which Claude Code does not have. They now list `/goal` for status and `/goal clear`. Codex and Hermes keep theirs.
+
+### Changed
+
+- **The agent names the task type.** It passes `--type` and `--difficulty` to `route-model.js` instead of the task text. The router used to guess the type from keywords, which misread requests such as "fix the wording of this email about a 5K race". The task text is no longer written to a temp file. Without `--type`, the keyword guess still works, and `--task-file` is still accepted.
+- With no host model, agentic coding recommends Opus 5.6 before Fable 5.2. Claude Code's docs call Opus the recommended starting point for most coding, and Fable the choice for the hardest and longest tasks.
+- Model ids live only in `scripts/capability-policy.js`, grouped by slot. A new release is one line there; the router needs no edit, and `validate:tool-refs` now rejects a Claude id in it.
+
 ## v14.0.6 (2026-12-15) — Local routing and small fixes
 
 - The router treats summarize and triage as cheap/bulk, so "summarize these logs and find the root cause" is no longer reasoning-heavy. When the host is a local model and the task is cheap/bulk, the local host is recommended first.

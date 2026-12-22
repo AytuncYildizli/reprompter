@@ -8,6 +8,8 @@ test("default catalog names current Dec 2026 model ids and no retired ones", () 
   const ids = DEFAULT_MODEL_CATALOG.map((m) => m.id);
   for (const id of [
     "anthropic/claude-fable-5-2",
+    "anthropic/claude-opus-5-6",
+    "anthropic/claude-sonnet-5-6",
     "openai/gpt-6.3-astra",
     "google/gemini-4-carbon",
     "xai/grok-4.7",

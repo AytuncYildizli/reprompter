@@ -100,9 +100,9 @@ The compression flow is shared, but the two `/goal` surfaces have small behavior
 
 **Claude Code CLI (≥ v2.1.139)**:
 - `/goal` sets a **thread-level persistent objective** that survives `/resume`, terminal close, and context compaction. Only one goal per session — setting a new `/goal` replaces the previous one.
-- After each turn a separate fast evaluator model (Haiku) checks the completion condition against the transcript. If not met, the runtime triggers another turn without user input.
+- After each turn, Claude Code's small fast model checks the completion condition against the transcript. If not met, the runtime triggers another turn without user input. The model is Claude Code's choice, not RePrompter's: it is Haiku by default, and the user can change it with `ANTHROPIC_DEFAULT_HAIKU_MODEL` (this also changes the `haiku` alias and background tasks such as session titles).
 - The evaluator only judges what Claude **surfaces in the transcript**, so the expanded prompt should require the agent to print artifact paths, file contents, or test results — proof must be visible.
-- Pause / resume controls: `/goal pause` and `/goal resume` (handy for long-running goals interrupted by ad-hoc work).
+- Controls: `/goal` alone shows the status, and `/goal clear` removes the goal. There is no pause command: `/goal pause` would be read as a new goal. After closing the session, `claude --resume` brings an active goal back.
 - Optional budget constraints (token or wall-clock) prevent runaway costs.
 - **`/goal` requires hooks.** When `disableAllHooks` or `allowManagedHooksOnly` is set in `settings.json`, `/goal` is unavailable. v2.1.139 silently hung in this case; v2.1.140 changed the failure mode to a clear error message but did **not** make `/goal` work under those settings. If you operate in a managed environment that blocks hooks, the `/goal` preflight lane cannot run on Claude Code until hooks are permitted — use Single mode in that case.
 

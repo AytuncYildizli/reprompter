@@ -11,10 +11,10 @@ compatibility: |
   `/goal` preflight mode works on Codex CLI (any version exposing the `goals` feature), Claude Code CLI v2.1.139+, and Hermes Agent; all three runtimes accept the same `/goal <objective>` shape. Disabled on Claude surfaces without `/goal` support, OpenClaw, and Grok CLI.
 metadata:
   author: AytuncYildizli
-  version: 14.0.6
+  version: 14.1.0
 ---
 
-# RePrompter v14.0.6
+# RePrompter v14.1.0
 
 > **Your prompt sucks. Let's fix that.** Two intents: improve my prompt, or build this whole thing. Improve turns a rough prompt into a scored structured prompt (or a `/goal` command); Build writes one prompt that builds a whole app, game, or site. If you have more than one model, the interview asks which one will run the prompt.
 
@@ -134,9 +134,9 @@ The compression flow is shared, but the two `/goal` surfaces have small behavior
 
 **Claude Code CLI (≥ v2.1.139)**:
 - `/goal` sets a **thread-level persistent objective** that survives `/resume`, terminal close, and context compaction. Only one goal per session — setting a new `/goal` replaces the previous one.
-- After each turn a separate fast evaluator model (Haiku) checks the completion condition against the transcript. If not met, the runtime triggers another turn without user input.
+- After each turn, Claude Code's small fast model checks the completion condition against the transcript. If not met, the runtime triggers another turn without user input. The model is Claude Code's choice, not RePrompter's: it is Haiku by default, and the user can change it with `ANTHROPIC_DEFAULT_HAIKU_MODEL` (this also changes the `haiku` alias and background tasks such as session titles).
 - The evaluator only judges what Claude **surfaces in the transcript**, so the expanded prompt should require the agent to print artifact paths, file contents, or test results — proof must be visible.
-- Pause / resume controls: `/goal pause` and `/goal resume` (handy for long-running goals interrupted by ad-hoc work).
+- Controls: `/goal` alone shows the status, and `/goal clear` removes the goal. There is no pause command: `/goal pause` would be read as a new goal. After closing the session, `claude --resume` brings an active goal back.
 - Optional budget constraints (token or wall-clock) prevent runaway costs.
 - **`/goal` requires hooks.** When `disableAllHooks` or `allowManagedHooksOnly` is set in `settings.json`, `/goal` is unavailable. v2.1.139 silently hung in this case; v2.1.140 changed the failure mode to a clear error message but did **not** make `/goal` work under those settings. If you operate in a managed environment that blocks hooks, the `/goal` preflight lane cannot run on Claude Code until hooks are permitted — use Single mode in that case.
 
@@ -235,7 +235,7 @@ After interview completes, immediately:
 2. Generate the full polished prompt
 3. Show quality score (before/after table) for spec-XML. Outcome-prose and design-loop prompts are delivered unscored.
 4. Ask if user wants to execute or copy
-5. For the target model (named by the user, or chosen in the "Which model will run this?" question), apply `references/runtime/model-profiles.md` to the emitted prompt (no CoT scaffolding, outcome over procedure, delegation as expectation-setting); mention any API setting such as effort outside the copyable prompt.
+5. For the target model (named by the user, or chosen in the "Which model will run this?" question), apply `references/runtime/model-profiles.md` to the emitted prompt (no CoT scaffolding, outcome over procedure, delegation as expectation-setting); mention any API setting such as effort outside the copyable prompt. For Opus 5.6, also follow its own subsection there: it says what to leave out of the template and when to add a line.
 
 ```
 ❌ WRONG: Ask interview questions → stop
@@ -445,16 +445,16 @@ Hard rules for this lane:
 
 ### Target model profiles
 
-When the user names the model or family that will run the prompt (Anthropic, OpenAI, Google, xAI, Qwen, DeepSeek, Kimi, GLM, or a local model), read `references/runtime/model-profiles.md` and shape the emitted prompt for that family. Effort and thinking settings are API parameters: suggest them to the user outside the copyable prompt, never inside it. With no named target, emit the normal template unchanged.
+When the user names the model or family that will run the prompt, or picks it in the interview question (Anthropic, OpenAI, Google, xAI, Qwen, DeepSeek, Kimi, GLM, or a local model), or when no question is asked (Quick Mode, `/goal`) and the prompt will run on the host model, read `references/runtime/model-profiles.md` and shape the emitted prompt for that family. Effort and thinking settings are API parameters: suggest them to the user outside the copyable prompt, never inside it. With no known target, emit the normal template unchanged.
 
 ### Model routing (interview question)
 
 If the user already named the model or family that will run the prompt, skip this question and use that model. Otherwise, during the Smart Interview, ask one more question: **"Which model will run this?"**
-- **Options:** the host model plus models detected on the machine. Where `scripts/` helpers are installed, write the task text to a temp file with your file-write tool (not shell echo or a heredoc), in a private temp directory (`mktemp -d`), then run `node scripts/route-model.js --task-file "<path>" --host "<host model>"`, then remove the temp directory (best effort). If you have no file-write tool, run it with stdin redirected from a file that already holds the task (`node scripts/route-model.js --host "<host model>" < "<path>"`): it checks `command -v` for `claude`, `codex`, `gemini`, `agy`, `grok`, `kimi`, `opencode` and runs `ollama list` if Ollama is installed (no network). Without helpers, check the same commands yourself. If nothing is detected, offer the current models from `references/runtime/model-profiles.md`.
-- **At most 5 options, recommended first:** the router's pick for the task type (agentic coding, long-context, quick edit, reasoning-heavy, cheap/bulk, which prefers a local model), marked "(Recommended)" with its effort and a one-line reason. The other options are the strongest remaining detected or catalog models, one per model family, except that the host model is kept even when it shares a family with the recommended pick. The user can pick any option or type another model.
+- **Options:** the host model plus models detected on the machine. Where `scripts/` helpers are installed, run `node scripts/route-model.js --type "<task type>" --difficulty <easy|normal|hard> --host "<host model id>"`. You have read the task, so you choose the type: `agentic coding`, `long-context`, `quick edit`, `reasoning-heavy`, `cheap/bulk` or `general`. Use `hard` for work such as an intermittent failure, a race condition, a security problem or a change across many files, and `easy` for a plain bug fix. Pass the exact id of the model you are running on (for example the one in your system prompt), not a display name. The script does not need the task text: it checks `command -v` for `claude`, `codex`, `gemini`, `agy`, `grok`, `kimi`, `opencode` and runs `ollama list` if Ollama is installed (no network). Without helpers, check the same commands yourself, and skip embedding models in `ollama list` (names with `embed`, `minilm` or `bge-`), which cannot write text. If nothing is detected, offer the current models from `references/runtime/model-profiles.md`.
+- **At most 5 options, recommended first:** the router's pick for the task type (agentic coding, long-context, quick edit, reasoning-heavy, cheap/bulk, which prefers a local model). It recommends the host model whenever that suits the task, and another model only when the host is a poor fit or a cheaper one is enough (quick edit, cheap/bulk). The pick is marked "(Recommended)" with its effort and a one-line reason. The other options are the strongest remaining detected or catalog models, one per model family, except that the host model is kept even when it shares a family with the recommended pick. The user can pick any option or type another model.
 - **Remember the answer for the rest of the session** and do not ask again; do not write it to a file.
 - Shape the emitted prompt with the chosen model's profile from `references/runtime/model-profiles.md`, and keep effort settings outside the copyable prompt.
-- **Quick Mode** (no interview) and autonomous lanes do not ask; use the host model unless the user named a target.
+- **Quick Mode** (no interview) and autonomous lanes do not ask; use the host model and its profile, unless the user named a target or the prompt will run in another tool.
 
 ### Emphasis calibration
 
@@ -498,7 +498,7 @@ Templates may add domain-specific tags beyond the 8 required base tags. Always i
 | `<component_spec>` | ui | Component props, states, layout |
 | `<research_questions>` | research | Specific questions to answer |
 | `<methodology>` | research | Research approach and methods |
-| `<reasoning>` | research | Reasoning notes space (non-sensitive, concise) |
+| `<reasoning>` | research | Evidence standards; not a place to write out reasoning |
 | `<current_state>` | refactor | Before state of the code |
 | `<target_state>` | refactor | Desired after state |
 | `<coverage_requirements>` | testing | What needs test coverage |
