@@ -344,6 +344,24 @@ test("checkVersion: only the parsed version from a cache entry or tag reaches th
   assert.ok(!tagged.notice.includes("$(id)"));
 });
 
+test("checkVersion: a huge version component keeps its digits and still compares", async () => {
+  // Number("1000000000000000000000") prints as "1e+21", which is not an x.y.z version.
+  const huge = "15.1000000000000000000000.0";
+  const bundle = require("../grokbot-plugin/skills/reprompter/scripts/version-check");
+  for (const check of [checkVersion, bundle.checkVersion]) {
+    const tagged = await check({ local: "14.1.0", useCache: false, fetchLatest: async () => `v${huge}` });
+    assert.equal(tagged.latest, huge);
+    assert.equal(tagged.behind, true);
+    assert.ok(tagged.notice.includes(`latest release ${huge}.`));
+
+    const cacheFile = tmpFile("vc.json", JSON.stringify({ checkedAt: 1000, latest: huge }));
+    const cached = await check({ local: "14.1.0", now: 2000, cacheFile, fetchLatest: async () => null });
+    assert.equal(cached.fromCache, true);
+    assert.equal(cached.latest, huge);
+    assert.equal(cached.behind, true);
+  }
+});
+
 test("checkVersion: stays fail-soft when the cache location cannot be resolved", async () => {
   const realHomedir = os.homedir;
   const realXdg = process.env.XDG_CACHE_HOME;

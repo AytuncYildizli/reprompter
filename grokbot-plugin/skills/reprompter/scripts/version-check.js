@@ -86,12 +86,18 @@ function shSingleQuote(value) {
   return `'${String(value).replace(/'/g, "'\\''")}'`;
 }
 
-// Parse the first semver-looking triple out of a string. Returns [maj, min, pat]
-// or null. Tolerates a leading "v" and surrounding text.
+// The first semver-looking triple in a string, digits exactly as written, or null.
+// Tolerates a leading "v" and surrounding text.
+function extractVersion(str) {
+  const m = typeof str === "string" ? str.match(/\d+\.\d+\.\d+/) : null;
+  return m ? m[0] : null;
+}
+
+// Same triple as [maj, min, pat] numbers, for comparison only: joining them back
+// into a string turns a huge component into "1e+21".
 function parseVersion(str) {
-  if (typeof str !== "string") return null;
-  const m = str.match(/(\d+)\.(\d+)\.(\d+)/);
-  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+  const version = extractVersion(str);
+  return version ? version.split(".").map(Number) : null;
 }
 
 // -1 if a < b, 0 if equal, 1 if a > b. null if either side is unparseable
@@ -275,10 +281,9 @@ async function checkVersion(opts = {}) {
     // (and the full ~3s timeout) for offline/restricted sessions.
     if (useCache) writeCache(latest, now, opts.cacheFile);
   }
-  // Only the parsed x.y.z goes into the notice: a release tag or a cache entry
+  // Only the matched x.y.z goes into the notice: a release tag or a cache entry
   // is outside text, and the notice is printed into the session.
-  const parsed = parseVersion(latest);
-  latest = parsed ? parsed.join(".") : null;
+  latest = extractVersion(latest);
 
   const behind = compareVersions(local, latest) === -1;
   return {
