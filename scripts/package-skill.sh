@@ -27,7 +27,7 @@ while IFS= read -r -d '' path; do
 done < <(git ls-files -z)
 
 # Tracked files only: `zip -r .` also packed ignored local files (.env, node_modules/, .cache/).
-git ls-files | zip "$OUT" -@ \
+git -c core.quotePath=false ls-files | zip "$OUT" -@ \
   -x ".github/*" \
   -x "README.md" \
   -x "CONTRIBUTING.md" \
