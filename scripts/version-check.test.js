@@ -392,6 +392,39 @@ test("CLI gives up at the network deadline when the connection never opens", () 
   assert.equal(JSON.parse(res.stdout).latest, null);
 });
 
+test("CLI exits when an error response stalls mid-body", () => {
+  // A real local server sends a 403 and never ends the body. It is unref'd, so only
+  // the client socket can keep the process alive.
+  const stub = tmpFile(
+    "stalled-error.js",
+    [
+      'const http = require("node:http");',
+      'const https = require("node:https");',
+      "const server = http.createServer((req, res) => {",
+      "  res.writeHead(403);",
+      '  res.write("partial");',
+      "});",
+      'server.on("connection", (socket) => socket.unref());',
+      "server.listen(0);",
+      "server.unref();",
+      "https.request = (options, onResponse) =>",
+      '  http.request({ ...options, hostname: "127.0.0.1", port: server.address().port }, onResponse);',
+      "",
+    ].join("\n")
+  );
+  const env = { ...process.env, REPROMPTER_VERSION_CHECK: "1" };
+  delete env.REPROMPTER_VERSION_LATEST;
+  for (const script of ["version-check.js", "../grokbot-plugin/skills/reprompter/scripts/version-check.js"]) {
+    const res = spawnSync(
+      process.execPath,
+      ["--require", stub, path.join(__dirname, script), "--json", "--no-cache"],
+      { encoding: "utf8", env, timeout: 15000 }
+    );
+    assert.equal(res.status, 0, `${script} must exit on its own: ${res.stderr}`);
+    assert.equal(JSON.parse(res.stdout).latest, null);
+  }
+});
+
 test("bundle notice fetches the upstream grokbot-plugin dir even when the install dir was renamed", () => {
   const bundle = require("../grokbot-plugin/skills/reprompter/scripts/version-check");
   const n = bundle.formatNotice("12.5.1", "12.6.0", undefined, "/home/u/.grok/plugins/reprompter");

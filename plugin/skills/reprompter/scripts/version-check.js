@@ -167,7 +167,8 @@ function fetchLatestFromGitHub() {
       },
       (res) => {
         if (res.statusCode !== 200) {
-          res.resume();
+          // Draining instead would let a stalled error body hold the process open.
+          req.destroy();
           return finish(null);
         }
         let body = "";

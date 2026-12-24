@@ -13,6 +13,19 @@ cd "$REPO_DIR"
 
 rm -f "$OUT"
 
+# zip follows symlinks, so a tracked link, or a tracked path under a linked directory,
+# would pack a file from outside the tracked tree.
+while IFS= read -r -d '' path; do
+  while :; do
+    if [[ -L "$path" ]]; then
+      echo "ERROR: refusing to package symlink: $path" >&2
+      exit 1
+    fi
+    [[ "$path" == */* ]] || break
+    path="${path%/*}"
+  done
+done < <(git ls-files -z)
+
 # Tracked files only: `zip -r .` also packed ignored local files (.env, node_modules/, .cache/).
 git ls-files | zip "$OUT" -@ \
   -x ".github/*" \

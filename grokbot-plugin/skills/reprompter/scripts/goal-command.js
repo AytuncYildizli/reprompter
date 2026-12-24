@@ -342,6 +342,15 @@ module.exports = {
 };
 
 if (require.main === module) {
+  // Stream write failures (EPIPE, ENOSPC) arrive as events the catch below never sees;
+  // unhandled, they exit 1, which means "blocked by the risk gate".
+  process.stdout.on("error", (error) => {
+    process.stderr.write(`goal-command: ${error.message}\n`);
+    process.exitCode = 2;
+  });
+  process.stderr.on("error", () => {
+    process.exitCode = 2;
+  });
   try {
     process.exitCode = main();
   } catch (error) {

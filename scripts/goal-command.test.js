@@ -5,7 +5,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { spawnSync } = require("node:child_process");
+const { once } = require("node:events");
+const { spawn, spawnSync } = require("node:child_process");
 const { buildGoalCommand } = require("./goal-command");
 
 test("buildGoalCommand emits exact Codex /goal command and card", () => {
@@ -141,6 +142,40 @@ test("CLI reports an unreadable input or output path as a usage error, not as a 
     assert.match(result.stderr, /^goal-command: /);
     assert.doesNotMatch(result.stderr, /\n\s+at /, "no stack trace");
   }
+});
+
+test("CLI reports a failed stdout write as exit 2, not as a blocked goal", () => {
+  const cli = path.join(__dirname, "goal-command.js");
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "reprompter-goal-")), "read-only-fd");
+  fs.writeFileSync(file, "");
+  const unwritable = [fs.openSync(file, "r")];
+  if (fs.existsSync("/dev/full")) unwritable.push(fs.openSync("/dev/full", "w"));
+
+  for (const fd of unwritable) {
+    const run = (stderr) =>
+      spawnSync(process.execPath, [cli, "--input", "tidy the readme"], { encoding: "utf8", stdio: ["ignore", fd, stderr] });
+    const result = run("pipe");
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /^goal-command: /);
+    assert.doesNotMatch(result.stderr, /\n\s+at /, "no stack trace");
+    assert.equal(run(fd).status, 2, "stderr on the same broken target");
+    fs.closeSync(fd);
+  }
+});
+
+test("CLI reports a closed stdout pipe as exit 2", async () => {
+  const child = spawn(process.execPath, [path.join(__dirname, "goal-command.js"), "--input", "tidy the readme"], {
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  child.stdout.destroy();
+  let stderr = "";
+  child.stderr.on("data", (chunk) => {
+    stderr += chunk;
+  });
+  const [status] = await once(child, "close");
+  assert.equal(status, 2, stderr);
+  assert.match(stderr, /^goal-command: .*EPIPE/);
+  assert.doesNotMatch(stderr, /\n\s+at /, "no stack trace");
 });
 
 test("CLI writes machine-readable goal artifacts", () => {
