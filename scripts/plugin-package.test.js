@@ -2,9 +2,12 @@
 
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
+const { spawnSync } = require("node:child_process");
 const { isPluginScriptFile } = require("./package-plugin");
+const { readLocalVersion } = require("./version-check");
 
 const repoRoot = path.resolve(__dirname, "..");
 const pluginRoot = path.join(repoRoot, "plugin");
@@ -34,6 +37,40 @@ test("plugin manifest matches package metadata and marketplace version", () => {
   assert.equal(marketplace.plugins[0].source, "./plugin");
   assert.equal(marketplace.plugins[0].description, pluginJson.description);
   assert.equal(marketplace.plugins[0].version, pluginJson.version);
+});
+
+test("every adapter manifest and SKILL.md carries the package.json version", () => {
+  const { version } = readJson("package.json");
+
+  for (const manifest of ["package-lock.json", "grokbot-plugin/plugin.json", "grokbot-plugin/.cursor-plugin/plugin.json"]) {
+    const json = readJson(manifest);
+    assert.equal(json.name, "reprompter", manifest);
+    assert.equal(json.version, version, manifest);
+  }
+  for (const skill of ["SKILL.md", "skills/reprompter/SKILL.md", "grokbot-plugin/skills/reprompter/SKILL.md"]) {
+    assert.equal(readLocalVersion(path.join(repoRoot, skill)), version, skill);
+  }
+});
+
+test("package-skill.sh packs tracked files only", () => {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), "rpt-pkg-skill-"));
+  const script = path.join(repo, "scripts", "package-skill.sh");
+  fs.mkdirSync(path.join(repo, "scripts"));
+  fs.mkdirSync(path.join(repo, "node_modules"));
+  fs.copyFileSync(path.join(__dirname, "package-skill.sh"), script);
+  fs.writeFileSync(path.join(repo, "SKILL.md"), "---\nname: reprompter\n---\n");
+  fs.writeFileSync(path.join(repo, ".env"), "TOKEN=placeholder\n");
+  fs.writeFileSync(path.join(repo, "node_modules", "dep.js"), "");
+  for (const args of [["init", "-q"], ["add", "SKILL.md", "scripts/package-skill.sh"]]) {
+    const git = spawnSync("git", args, { cwd: repo, encoding: "utf8" });
+    assert.equal(git.status, 0, git.stderr);
+  }
+
+  const run = spawnSync("bash", [script], { encoding: "utf8" });
+  assert.equal(run.status, 0, run.stderr);
+  const listing = spawnSync("unzip", ["-Z1", path.join(repo, "reprompter-skill.zip")], { encoding: "utf8" });
+  assert.equal(listing.status, 0, listing.stderr);
+  assert.deepEqual(listing.stdout.trim().split("\n"), ["SKILL.md"]);
 });
 
 test("plugin registers no hooks", () => {

@@ -148,10 +148,8 @@ function hasBoundaryMarkerNear(input, pattern) {
 
 function inferRisk(input) {
   const low = String(input || "").toLowerCase();
-  const hits = FORBIDDEN_PATTERNS.filter((pattern) => {
-    const present = new RegExp(`\\b${pattern}s?\\b`, "i").test(low);
-    return present && hasUnboundedOccurrence(low, pattern);
-  });
+  // No \b pre-check here: "_" is a word character, so it hid deploy_to_prod from the gate.
+  const hits = FORBIDDEN_PATTERNS.filter((pattern) => hasUnboundedOccurrence(low, pattern));
   return {
     level: hits.length > 0 ? "high" : "medium",
     forbiddenHits: hits,
@@ -344,5 +342,11 @@ module.exports = {
 };
 
 if (require.main === module) {
-  process.exitCode = main();
+  try {
+    process.exitCode = main();
+  } catch (error) {
+    // Exit 1 means "blocked by the risk gate"; an unreadable input or output path is a usage error.
+    process.stderr.write(`goal-command: ${error.message}\n`);
+    process.exitCode = 2;
+  }
 }

@@ -31,10 +31,8 @@ function hasSection(text, sectionName) {
   const headings = extractHeadings(text);
   if (headings.some((heading) => heading.includes(normalized))) return true;
 
-  const sectionPattern = new RegExp(`<${normalized.replace(/\s+/g, "_")}>`, "i");
-  if (sectionPattern.test(text)) return true;
-
-  return normalizeText(text).includes(normalized);
+  const lowered = normalizeText(text);
+  return lowered.includes(`<${normalized.replace(/\s+/g, "_")}>`) || lowered.includes(normalized);
 }
 
 function countLineRefs(text) {

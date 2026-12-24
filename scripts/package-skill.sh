@@ -13,8 +13,8 @@ cd "$REPO_DIR"
 
 rm -f "$OUT"
 
-zip -r "$OUT" . \
-  -x ".git/*" \
+# Tracked files only: `zip -r .` also packed ignored local files (.env, node_modules/, .cache/).
+git ls-files | zip "$OUT" -@ \
   -x ".github/*" \
   -x "README.md" \
   -x "CONTRIBUTING.md" \
