@@ -166,7 +166,7 @@ test("Hermes Guard check rejects unpinned custom HERMES_AGENT_DIR", () => {
     execFileSync("git", ["config", "user.email", "test@example.com"], { cwd: hermesDir, stdio: "ignore", env: gitFreeEnv });
     execFileSync("git", ["config", "user.name", "Test User"], { cwd: hermesDir, stdio: "ignore", env: gitFreeEnv });
     execFileSync("git", ["add", "tools/skills_guard.py"], { cwd: hermesDir, stdio: "ignore", env: gitFreeEnv });
-    execFileSync("git", ["commit", "--no-gpg-sign", "-m", "fake guard"], { cwd: hermesDir, stdio: "ignore", env: gitFreeEnv });
+    execFileSync("git", ["-c", "core.hooksPath=/dev/null", "commit", "--no-gpg-sign", "-m", "fake guard"], { cwd: hermesDir, stdio: "ignore", env: gitFreeEnv });
 
     const result = spawnSync("bash", [path.join(repoRoot, "scripts/check-hermes-guard.sh")], {
       cwd: repoRoot,

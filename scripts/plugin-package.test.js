@@ -259,7 +259,8 @@ function runReleaseScript({ changelog, tags = [], branches = [], args = [], ghBo
   fs.writeFileSync(path.join(repo, "CHANGELOG.md"), changelog);
   git(repo, "init", "-q");
   git(repo, "add", "CHANGELOG.md");
-  git(repo, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "--no-gpg-sign", "-m", "init");
+  // A global core.hooksPath or an init template may add hooks, which must not run on this commit.
+  git(repo, "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "core.hooksPath=/dev/null", "commit", "-q", "--no-gpg-sign", "-m", "init");
   for (const tag of tags) git(repo, "-c", "tag.gpgSign=false", "tag", tag);
   for (const branch of branches) git(repo, "branch", branch);
   const run = spawnSync("bash", [path.join(__dirname, "create-past-releases.sh"), ...args], {
@@ -269,6 +270,24 @@ function runReleaseScript({ changelog, tags = [], branches = [], args = [], ghBo
   });
   return { ...run, gh: fs.existsSync(log) ? fs.readFileSync(log, "utf8").trim().split("\n") : [] };
 }
+
+test("the release-script fixture commits even when a global hook rejects every commit", { skip: process.platform === "win32" }, () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "rpt-home-"));
+  const hooks = path.join(home, "hooks");
+  fs.mkdirSync(hooks);
+  fs.writeFileSync(path.join(hooks, "pre-commit"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+  fs.writeFileSync(path.join(home, ".gitconfig"), `[core]\n\thooksPath = "${hooks}"\n`);
+  const saved = { ...gitFreeEnv };
+  Object.assign(gitFreeEnv, { HOME: home, XDG_CONFIG_HOME: path.join(home, ".config") });
+  try {
+    const run = runReleaseScript({ changelog: "## v1.1.0 (x)\n\nnotes\n", tags: ["v1.1.0"], args: ["--dry-run"] });
+    assert.equal(run.status, 0, run.stderr);
+  } finally {
+    for (const key of Object.keys(gitFreeEnv)) delete gitFreeEnv[key];
+    Object.assign(gitFreeEnv, saved);
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
 
 test("create-past-releases.sh does not take a branch named like a version for its tag", () => {
   const run = runReleaseScript({ changelog: "## v1.1.0 (x)\n\nnotes\n", branches: ["v1.1.0"] });

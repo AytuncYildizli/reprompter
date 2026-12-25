@@ -401,6 +401,22 @@ test("control characters in the request never reach the printed command", () => 
   }
 });
 
+test("control characters in an argument or a path never reach the printed error", () => {
+  const cli = path.join(__dirname, "goal-command.js");
+  const missing = path.join(os.tmpdir(), "rpt-missing-\x1b[2Jowned\x07");
+  for (const [args, message] of [
+    [["--\x1b]0;owned\x07\x1b[2J\x9b31m"], /unknown option --\\x1b\]0;owned\\x07\\x1b\[2J\\x9b31m;/],
+    [["--bogus=\x1b[2J\rowned"], /unknown option --bogus=\\x1b\[2J\\x0downed;/],
+    [["--input-file", missing], /rpt-missing-\\x1b\[2Jowned\\x07/],
+  ]) {
+    const result = spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" });
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, message);
+    assert.doesNotMatch(result.stderr.replace(/\n$/, ""), /\p{Cc}/u);
+    assert.equal(result.stdout, "");
+  }
+});
+
 test("the codex gate applies however the target is capitalized", () => {
   for (const target of ["Codex", "CODEX", " codex "]) {
     const packet = buildGoalCommand("deploy to prod", { target });

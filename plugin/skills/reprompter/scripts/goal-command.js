@@ -417,6 +417,12 @@ function main() {
   return packet.blocked ? 1 : 0;
 }
 
+// An error message can quote an argument or a path. Printed raw, a control character
+// in it would drive the terminal, so each one is shown as its \xNN escape.
+function printable(text) {
+  return String(text).replace(/\p{Cc}/gu, (char) => `\\x${char.charCodeAt(0).toString(16).padStart(2, "0")}`);
+}
+
 module.exports = {
   buildGoalCommand,
   buildCompressedSummary,
@@ -429,7 +435,7 @@ if (require.main === module) {
   // Stream write failures (EPIPE, ENOSPC) arrive as events the catch below never sees;
   // unhandled, they exit 1, which means "blocked by the risk gate".
   process.stdout.on("error", (error) => {
-    process.stderr.write(`goal-command: ${error.message}\n`);
+    process.stderr.write(`goal-command: ${printable(error.message)}\n`);
     process.exitCode = 2;
   });
   process.stderr.on("error", () => {
@@ -439,7 +445,7 @@ if (require.main === module) {
     process.exitCode = main();
   } catch (error) {
     // Exit 1 means "blocked by the risk gate"; an unreadable input or output path is a usage error.
-    process.stderr.write(`goal-command: ${error.message}\n`);
+    process.stderr.write(`goal-command: ${printable(error.message)}\n`);
     process.exitCode = 2;
   }
 }

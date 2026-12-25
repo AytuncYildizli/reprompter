@@ -17,8 +17,11 @@
 - "one-shot an app" did not start the One-Shot lane, while "one-shot a game" did. The skill description names the phrase too.
 - `version-check.js` now names a leftover `grokbot-plugin/` folder even when the install is up to date, and never in a git checkout.
 - `artifact-evaluator.js` counted times, time ranges, timezone offsets, ratios and web addresses (`10:30-11:00`, `+03:00`, `4.5:1`, `localhost:3000`) as file:line references. It still counts a reference inside a link, such as `https://github.com/o/r/blob/main/src/a.ts:42`.
+- `artifact-evaluator.js` counted the pieces of a bracketed IPv6 address such as `https://[fd00:1234::1]:8443/` as file:line references. It also dropped a reference to a file in a folder when the file name reads like a time or a host, such as `path/to/utc:10`.
+- `goal-command.js` printed control characters from an unknown option or an unreadable path in its error message. It now prints them as `\xNN`.
 - `create-past-releases.sh` published when its only argument was empty, took a branch named like a version for its tag, used the notes of v1.2.10 for v1.2.1, reported every failed `gh` call as "may already exist" with exit 0, and published on a mistyped `--dry-run`.
 - `scripts/hermes-package.test.js` changed the config of the developer's own repo when it ran inside a git hook.
+- The fixture commits in `scripts/plugin-package.test.js` and `scripts/hermes-package.test.js` ran the developer's global git hooks, which could fail the tests.
 - The grokbot copy of `route-model.js` was behind the root file. `npm run check` now fails on a stale copy.
 
 ## v14.1.0 (2026-12-22) — Claude Opus 5.6

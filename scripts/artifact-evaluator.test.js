@@ -96,6 +96,26 @@ test("a file:line reference glued to a web address still counts", () => {
   }
 });
 
+test("a bracketed IPv6 web address is not a file:line reference", () => {
+  const refs = (text) => evaluateArtifact(text).stats.lineRefCount;
+  for (const text of ["https://[fd00:1234::1]:8443/", "http://[::1]:3000", "see https://[2001:db8::8a2e:370:7334]/status, then stop", "ws://user@[fe80::1%25en0]:9000/socket"]) {
+    assert.equal(refs(text), 0, text);
+  }
+  for (const text of ["https://[fd00:1234::1]:8443/src/a.ts:42", "[docs](https://[::1]:3000/a) src/a.ts:42", "see https://x.dev[a.c:42]"]) {
+    assert.equal(refs(text), 1, text);
+  }
+});
+
+test("a file in a folder counts even when its name reads like a time or a host", () => {
+  const refs = (text) => evaluateArtifact(text).stats.lineRefCount;
+  for (const text of ["path/to/utc:10", "src/pm:9", "bin/localhost:3", "see docs/am:3, then stop", "--base=lib/tz:5", "path/to/time:10"]) {
+    assert.equal(refs(text), 1, text);
+  }
+  for (const text of ["utc:10", "localhost:3000", "git@localhost:22", "HOST=localhost:3000", "logs/2026-12-25T10:30", "https://x.dev/t/10:30"]) {
+    assert.equal(refs(text), 0, text);
+  }
+});
+
 test("time ranges and timezone offsets are not file:line references", () => {
   const refs = (text) => evaluateArtifact(text).stats.lineRefCount;
   for (const text of ["10:30-11:00", "10:30–11:00", "9-17:30", "9:00am-17:00", "+03:00", "2026-12-25T10:30:00+03:00", "2026-12-25T10:30:00-05:00", "10:30UTC+05:30", "UTC−05:30",
