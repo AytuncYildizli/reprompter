@@ -1,3 +1,23 @@
+## Unreleased
+
+### Changed
+
+- **The `/goal` risk gate covers more spellings of the same surfaces.** `scripts/goal-command.js` blocked "deploy to prod" but emitted a command for "roll the hotfix out to production", "start the deployment tonight" and "rotate the authToken". It now also matches production, deployed/deploying/deployment(s), merged/merging, authentication, authorization, OAuth, and camelCase names. Expect more blocked goals: "rewrite the authentication middleware" is now blocked, as "rewrite the auth middleware" already was. "author" and "product" still pass.
+- `goal-command.js` exits 2 on an unknown option or a `--format` other than `json` or `text`. It used to ignore them.
+
+### Fixed
+
+- **A boundary marker reached past a clause break.** In "no merge - deploy now", "no" also cleared "deploy", and the same happened with a dash, a parenthesis, an ellipsis or `&&`. Now only list punctuation (`/`, `&`, `+`, `|`, quotes) carries it to the next surface. `--target Codex` is gated like `--target codex`.
+- **Tarball installs listed RePrompter five times in Codex.** The archive carries `grokbot-plugin/`, and Codex loads every `SKILL.md` below its skills folder. The README install command and the upgrade notice now leave it out. When an older install still has that folder, the notice also prints the command to delete it.
+- `goal-command.js` printed `BLOCKED` with exit 0 for a target without `/goal`, such as `openclaw`. It now prints the summary to hand off.
+- `goal-command.js` emitted the rule type `regex_absent`, which `references/outcome-schema.md` does not allow. It now emits a `regex` rule.
+- `goal-command.js` and `route-model.js` ignored `--option=value`: `--target=openclaw` still produced a Codex goal.
+- "one-shot an app" did not start the One-Shot lane, while "one-shot a game" did.
+- `artifact-evaluator.js` counted times, ratios and web addresses (`10:30`, `4.5:1`, `localhost:3000`) as file:line references.
+- `create-past-releases.sh` took a branch named like a version for its tag, used the notes of v1.2.10 for v1.2.1, reported every failed `gh` call as "may already exist" with exit 0, and published on a mistyped `--dry-run`.
+- `scripts/hermes-package.test.js` changed the config of the developer's own repo when it ran inside a git hook.
+- The grokbot copy of `route-model.js` was behind the root file. `npm run check` now fails on a stale copy.
+
 ## v14.1.0 (2026-12-22) — Claude Opus 5.6
 
 ### Added
