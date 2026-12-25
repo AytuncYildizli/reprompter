@@ -210,6 +210,7 @@ function fetchLatestFromGitHub() {
 // In a git checkout the folder is tracked source, not a leftover.
 function leftoverBundleCommand(installDir = SKILL_ROOT) {
   const leftover = path.join(installDir, "grokbot-plugin");
+  if (/[\x00-\x1f\x7f-\x9f]/.test(leftover)) return null;
   if (!fs.existsSync(leftover) || fs.existsSync(path.join(installDir, ".git"))) return null;
   return `rm -rf ${shSingleQuote(leftover)}`;
 }

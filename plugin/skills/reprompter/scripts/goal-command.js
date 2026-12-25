@@ -194,7 +194,8 @@ function occurrenceGoverned(tokens, index) {
 }
 
 function namesSurface(word, pattern) {
-  return word === pattern || word === `${pattern}s` || Boolean(SURFACE_FORMS[pattern]?.includes(word));
+  const aliases = Object.hasOwn(SURFACE_FORMS, pattern) ? SURFACE_FORMS[pattern] : null;
+  return word === pattern || word === `${pattern}s` || Boolean(aliases && aliases.includes(word));
 }
 
 function surfaceOccurrences(input, pattern) {
