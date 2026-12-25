@@ -27,7 +27,8 @@ const ONESHOT_LANE_TRIGGERS = [
 ];
 
 function normalize(input) {
-  return String(input || "").toLowerCase().replace(/\s+/g, " ").trim();
+  // "İ" lowercases to "i" plus a combining dot, which would hide "Tek Prompt İle".
+  return String(input || "").toLowerCase().replace(/i\u0307/g, "i").replace(/\s+/g, " ").trim();
 }
 
 // One-Shot only when the message starts with a trigger phrase, "/oneshot", or
@@ -38,7 +39,7 @@ function startsWithTrigger(text) {
   if (text.startsWith("one-shot:")) return "one-shot:";
   if (text === "/oneshot" || text.startsWith("/oneshot ")) return "/oneshot";
   return ONESHOT_LANE_TRIGGERS.find((trigger) =>
-    text.startsWith(trigger) && !/[a-z0-9]/.test(text[trigger.length] || " "));
+    text.startsWith(trigger) && !/^[\p{Script=Latin}\p{M}\p{N}]/u.test(text.slice(trigger.length)));
 }
 
 function routeIntent(input, options = {}) {

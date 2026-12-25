@@ -201,3 +201,52 @@ test("CLI writes machine-readable goal artifacts", () => {
   assert.ok(fs.existsSync(path.join(dir, "reprompter-expanded-prompt.md")));
   assert.ok(fs.existsSync(path.join(dir, "compressed-goal-summary.txt")));
 });
+
+test("only a real UI mention is labelled as dashboard work", () => {
+  const label = (input) => buildGoalCommand(input).goal_command_card.objective.split(":")[0];
+  for (const input of ["build a CLI parser", "write a guide for contributors", "make the test suite quicker", "require node 22", "port the Louis XIV quiz", "corrige le texte d'aujourd'hui", "look up the uid"]) {
+    assert.doesNotMatch(label(input), /dashboard/i, input);
+    assert.match(buildGoalCommand(input).goal_command, /^\/goal Execute a bounded product\/engineering mission /, input);
+  }
+  for (const input of ["redesign the settings UI", "polish the web-ui", "tidy settings_ui", "fix the SwiftUI list", "merge both UIs", "restyle the GUIs", "fix the UIKit list", "改进UI界面", "UI'yi düzelt"]) {
+    assert.match(label(input), /dashboard/i, input);
+  }
+});
+
+test("truncating a long request never splits an emoji", () => {
+  for (let pad = 230; pad < 245; pad += 1) {
+    const packet = buildGoalCommand(`${"a".repeat(pad)}😀😀 and more text after it`);
+    // A lone surrogate becomes U+FFFD when the command is written out as UTF-8.
+    assert.ok(!Buffer.from(packet.goal_command, "utf8").toString("utf8").includes("\uFFFD"), `pad ${pad}`);
+  }
+});
+
+test("CLI rejects an option whose value is missing instead of consuming the next option", () => {
+  const cli = path.join(__dirname, "goal-command.js");
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "reprompter-goal-"));
+  const run = (...args) => spawnSync(process.execPath, [cli, ...args], { cwd, encoding: "utf8" });
+  try {
+    for (const [option, ...args] of [
+      ["--input", "--input", "--target", "codex"],
+      ["--target", "--input", "tidy the readme", "--target", "--format", "text"],
+      ["--out-dir", "--input", "tidy the readme", "--out-dir", "--format", "text"],
+      ["--out-dir", "--input", "tidy the readme", "--out-dir"],
+      ["--out-dir", "--input", "tidy the readme", "--out-dir", "-h"],
+      ["--out-dir", "--input", "tidy the readme", "--out-dir", "--formt", "text"],
+      ["--target", "--input", "tidy the readme", "--target", "--json"],
+      ["--repo", "--input", "tidy the readme", "--repo", "--format", "text"],
+    ]) {
+      const result = run(...args);
+      assert.equal(result.status, 2, args.join(" "));
+      assert.equal(result.stderr, `goal-command: ${option} needs a value\n`);
+      assert.deepEqual(fs.readdirSync(cwd), [], "nothing is written to a directory named after an option");
+    }
+    const dashed = run("--input", "--dry-run is ignored by the release script", "--target", "");
+    assert.equal(dashed.status, 0, "task text may start with dashes");
+    const packet = JSON.parse(dashed.stdout);
+    assert.equal(packet.source_message, "--dry-run is ignored by the release script");
+    assert.equal(packet.target, "codex", "an empty value still means the default");
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
+});

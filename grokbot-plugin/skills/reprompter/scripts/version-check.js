@@ -169,13 +169,16 @@ function writeCache(latest, now, file) {
   }
 }
 
+// REPROMPTER_VERSION_LATEST as x.y.z, or null when it is unset or not a version.
+function versionOverride() {
+  return extractVersion(process.env.REPROMPTER_VERSION_LATEST);
+}
+
 // Resolve the latest published release version (string, no leading "v") or null.
 // Honors REPROMPTER_VERSION_LATEST as a manual/offline override before any network.
 function fetchLatestFromGitHub() {
-  const inject = process.env.REPROMPTER_VERSION_LATEST;
-  if (inject) {
-    return Promise.resolve(parseVersion(inject) ? inject.replace(/^v/, "") : null);
-  }
+  const override = versionOverride();
+  if (override) return Promise.resolve(override);
   return new Promise((resolve) => {
     // Wall-clock deadline. req.setTimeout() only counts idle time on a connected
     // socket, so a hung DNS lookup or a dropped connect would outlive it.
@@ -212,6 +215,8 @@ function fetchLatestFromGitHub() {
             finish(null);
           }
         });
+        // A connection dropped mid-body never reaches "end".
+        res.on("error", () => finish(null));
       }
     );
     const deadline = setTimeout(() => {
@@ -264,7 +269,10 @@ async function checkVersion(opts = {}) {
   const now = typeof opts.now === "number" ? opts.now : Date.now();
   const local = opts.local != null ? opts.local : readLocalVersion(opts.skillPath);
   const fetchLatest = opts.fetchLatest || fetchLatestFromGitHub;
-  const useCache = opts.useCache !== false;
+  // A cached release must not shadow a REPROMPTER_VERSION_LATEST override, and the
+  // override must not be stored as if GitHub had published it.
+  const overridden = !opts.fetchLatest && versionOverride() !== null;
+  const useCache = opts.useCache !== false && !overridden;
 
   const cached = useCache ? readCache(now, opts.cacheFile) : null;
   const fromCache = cached !== null;
@@ -335,6 +343,8 @@ module.exports = {
 };
 
 if (require.main === module) {
+  // An unhandled EPIPE would exit 1 with a stack trace.
+  process.stdout.on("error", () => {});
   main().then((code) => {
     process.exitCode = code;
   });

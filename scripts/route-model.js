@@ -315,7 +315,15 @@ function parseArgs(argv) {
       i++;
       opts.models = entries.filter(Boolean);
     }
-    else if (argv[i] === "--host") opts.host = argv[++i];
+    else if (argv[i] === "--host") {
+      const value = argv[++i];
+      const trimmed = value === undefined ? "" : value.trim();
+      if (value === undefined || trimmed.startsWith("-")) {
+        console.error("--host needs a model id");
+        process.exit(2);
+      }
+      opts.host = trimmed;
+    }
     else if (argv[i] === "--json") opts.json = true;
     else if (argv[i] === "--type" || argv[i] === "--difficulty") {
       const flag = argv[i];

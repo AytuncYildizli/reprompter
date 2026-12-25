@@ -81,3 +81,23 @@ test("one-shot: needs no space, /oneshot needs whitespace or end", () => {
   assert.equal(routeIntent("/oneshot a landing page").mode, "oneshot");
   assert.equal(routeIntent("/oneshot/config.json needs a comment").mode, "single");
 });
+
+test("a trigger phrase must not run into another Latin letter", () => {
+  for (const phrase of [
+    "one-shot açıkla: ne demek?",
+    "one-shot açıkla: ne demek?".normalize("NFD"),
+    "one shot ağ kurulumu nedir",
+    "vibe code âdeti nedir".normalize("NFD"),
+  ]) {
+    assert.equal(routeIntent(phrase).mode, "single", phrase);
+  }
+  for (const phrase of ["one-shot a: çiçek dükkanı sitesi", "one-shot this游戏"]) {
+    assert.equal(routeIntent(phrase).mode, "oneshot", phrase);
+  }
+});
+
+test("a trigger typed with a Turkish capital İ still routes to oneshot", () => {
+  for (const phrase of ["Tek Prompt İle bir oyun yap", "TEK PROMPT İLE BİR OYUN YAP"]) {
+    assert.equal(routeIntent(phrase).mode, "oneshot", phrase);
+  }
+});

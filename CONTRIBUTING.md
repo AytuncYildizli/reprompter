@@ -45,7 +45,7 @@ Per [Anthropic's Skills Guide](https://claude.com/blog/complete-guide-to-buildin
 bash scripts/package-skill.sh
 ```
 
-Excluded from package: `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `TESTING.md`, `LICENSE`, `.github/`, `.git/`, `assets/demo.*`, `assets/social-preview.*`, `scripts/create-past-releases.sh`
+Excluded from package: `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `TESTING.md`, `LICENSE`, `.github/`, `.git/`, the packages generated for other runtimes (`.claude-plugin/`, `plugin/`, `skills/`, `grokbot-plugin/`), `assets/demo.*`, `assets/social-preview.*`, `scripts/create-past-releases.sh`
 
 > **Why no README.md?** Anthropic's guide explicitly states: "Don't include README.md inside your skill folder." The README is for GitHub visitors. SKILL.md is for Claude.
 
