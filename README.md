@@ -10,7 +10,7 @@
 
 [![Version](https://img.shields.io/badge/version-14.1.0-0969da)](https://github.com/aytuncyildizli/reprompter/releases)
 [![License](https://img.shields.io/github/license/aytuncyildizli/reprompter?color=2da44e)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-147%20passing-2da44e)](#testing)
+[![Tests](https://img.shields.io/badge/tests-165%20passing-2da44e)](#testing)
 [![Stars](https://img.shields.io/github/stars/aytuncyildizli/reprompter?style=flat&color=f0883e)](https://github.com/aytuncyildizli/reprompter/stargazers)
 
 > **v14.0.0:** Repromptverse teams, the Workflow `.workflow.js` mode, Reverse extraction, headless-relay delivery, and the flywheel/telemetry machinery are removed; they remain in git history. What stays: Improve (interview → structured prompt → quality score), One-Shot, `/goal` cards, target model profiles, and interview-based model routing.
@@ -175,10 +175,10 @@ Fallback for copy-based or non-plugin setups:
 ```bash
 mkdir -p skills/reprompter
 curl -sL https://github.com/aytuncyildizli/reprompter/archive/main.tar.gz | \
-  tar xz --strip-components=1 -C skills/reprompter
+  tar xz --strip-components=1 --exclude='*/grokbot-plugin' -C skills/reprompter
 ```
 
-Source archives are runtime-only (`.gitattributes` `export-ignore`): they contain `SKILL.md`, `references/`, and `scripts/` but not dev/dist trees like `skills/` (the Hermes-only install package — see [Install paths](#openclaw--codex--grok-cli--hermes-agent)), `plugin/`, `.claude-plugin/`, `benchmarks/`, `assets/`, or `docs/`. Plugin installs use git clone through Claude Code's marketplace flow, so export-ignoring the plugin tree does not affect plugin installs. Installed an older full copy? It's safe to delete those directories from it — upgrades won't bring them back.
+Source archives are runtime-only (`.gitattributes` `export-ignore`): they contain `SKILL.md`, `references/`, and `scripts/` but not dev/dist trees like `skills/` (the Hermes-only install package — see [Install paths](#openclaw--codex--grok-cli--hermes-agent)), `plugin/`, `.claude-plugin/`, `benchmarks/`, `assets/`, or `docs/`. Plugin installs use git clone through Claude Code's marketplace flow, so export-ignoring the plugin tree does not affect plugin installs. The archive also carries `grokbot-plugin/`, which that bundle's own upgrade command needs; the `--exclude` above leaves it out, because Codex loads every `SKILL.md` below its skills folder and would list RePrompter five times. Installed an older full copy? It's safe to delete those directories and `grokbot-plugin/` from it — upgrades won't bring them back.
 
 For the `/goal` output format on Claude Code, pin the CLI to **v2.1.139 or later**. `/goal` depends on the hooks layer — if `disableAllHooks` or `allowManagedHooksOnly` is set in `settings.json` the command is unavailable on any version (v2.1.140 only made the failure visible). Managed environments that block hooks should stick to Single mode for goal-shaped work.
 
@@ -189,7 +189,7 @@ claude --version
 
 ### Staying current (version self-check)
 
-Copy-based RePrompter installs can tell you when they are behind the latest release. Claude Code plugin installs stay silent here because native plugin update detection owns freshness. On the first invocation in a copy-based session, RePrompter runs a **fail-soft** check (`scripts/version-check.js`) that compares your local `SKILL.md` version against the latest GitHub release and prints a notice **only if you're behind** (silent when up to date). The result is cached ~24h (keyed by repo), so repeat runs add no latency; the first uncached check waits up to ~3s for GitHub, then fails soft and silent if it can't reach it (a failed lookup is cached ~1h so offline sessions don't repeat the timeout). Disable it entirely with `REPROMPTER_VERSION_CHECK=0`.
+Copy-based RePrompter installs can tell you when they are behind the latest release. Claude Code plugin installs stay silent here because native plugin update detection owns freshness. On the first invocation in a copy-based session, RePrompter runs a **fail-soft** check (`scripts/version-check.js`) that compares your local `SKILL.md` version against the latest GitHub release and prints a notice **only if you're behind** or if an older install left a `grokbot-plugin/` folder to delete (silent otherwise). The result is cached ~24h (keyed by repo), so repeat runs add no latency; the first uncached check waits up to ~3s for GitHub, then fails soft and silent if it can't reach it (a failed lookup is cached ~1h so offline sessions don't repeat the timeout). Disable it entirely with `REPROMPTER_VERSION_CHECK=0`.
 
 The notice's upgrade command is **path-aware**: it re-fetches into the exact directory this skill is installed in, so it works the same whether you run Claude Code (`~/.claude/skills/reprompter`), Codex (`~/.codex/skills/reprompter`), OpenClaw, Grok CLI, or a project-local `skills/reprompter/`. (Hermes installs ship no `scripts/`, so the check doesn't run there — use `hermes skills install` to update.)
 
@@ -197,7 +197,7 @@ Run it manually any time:
 
 ```bash
 cd skills/reprompter                   # run from the skill's install dir (where scripts/ lives)
-node scripts/version-check.js          # prints a notice only if behind; silent otherwise
+node scripts/version-check.js          # prints a notice only if behind or if an old grokbot-plugin/ is left; silent otherwise
 node scripts/version-check.js --json   # explicit status: {local, latest, behind, notice}
 ```
 
@@ -225,6 +225,8 @@ Run copy-based installs from the parent directory that contains a cloned or down
 mkdir -p /path/to/workspace/skills
 cp -R reprompter /path/to/workspace/skills/
 ```
+
+A git clone also holds the packages for the other runtimes (`plugin/`, `skills/`, `grokbot-plugin/`), and Codex would list each one as another RePrompter skill. For Codex, use the tarball command above with `~/.codex/skills/reprompter` as the target, or delete those three folders from the copy.
 
 For Hermes Agent v0.14+, prefer the generated install package so Skills Guard scans only the runtime skill artifact:
 
@@ -374,22 +376,22 @@ The single network call in the entire product is the version self-check (`script
 ## Testing
 
 ```bash
-npm run check    # 147 tests
+npm run check    # 173 tests
 npm run test:goal-command  # individual suite example
 ```
 
 | Suite | Tests |
 |-------|------:|
 | no-cot-scaffolding | 3 |
-| intent-router | 10 |
+| intent-router | 11 |
 | capability-policy (model catalog) | 1 |
-| route-model | 56 |
-| artifact-evaluator | 5 |
-| goal-command | 18 |
-| version-check | 31 |
-| hermes-package | 9 |
-| plugin-package | 14 |
-| **Total** | **147** |
+| route-model | 58 |
+| artifact-evaluator | 8 |
+| goal-command | 28 |
+| version-check | 35 |
+| hermes-package | 10 |
+| plugin-package | 19 |
+| **Total** | **173** |
 ---
 
 ## Compatibility

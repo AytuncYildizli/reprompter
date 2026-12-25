@@ -302,10 +302,19 @@ function route(text, models, host, given) {
 
 module.exports = { route, classifyTask, detectModels, interviewOptions, normalizeModel, effortFor };
 
-function parseArgs(argv) {
+const VALUE_OPTIONS = ["--models", "--host", "--type", "--difficulty", "--task-file"];
+
+function parseArgs(rawArgv) {
+  const argv = [...rawArgv];
   const opts = { text: [] };
   // --task-file <path>: read the task from a file instead of argv or stdin.
   for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === "--") {
+      opts.text.push(...argv.slice(i + 1));
+      break;
+    }
+    const inline = /^(--[a-z-]+)=([\s\S]*)$/.exec(argv[i]);
+    if (inline && VALUE_OPTIONS.includes(inline[1])) argv.splice(i, 1, inline[1], inline[2]);
     if (argv[i] === "--models") {
       const entries = (argv[i + 1] || "").split(",").map((s) => s.trim());
       if (!entries.some(Boolean) || entries.some((s) => s.startsWith("--"))) {

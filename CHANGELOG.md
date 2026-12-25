@@ -1,3 +1,29 @@
+## Unreleased
+
+### Changed
+
+- **The `/goal` risk gate covers more spellings of the same surfaces.** `scripts/goal-command.js` blocked "deploy to prod" but emitted a command for "roll the hotfix out to production", "start the deployment tonight" and "rotate the authToken". It now also matches production, deployed/deploying/deployment(s), merged/merging, authentication, authorization, OAuth, and camelCase names. Expect more blocked goals: "rewrite the authentication middleware" is now blocked, as "rewrite the auth middleware" already was. "author" and "product" still pass.
+- `goal-command.js` exits 2 on an unknown option or a `--format` other than `json` or `text`. It used to ignore them.
+
+### Fixed
+
+- **A boundary marker reached past a clause break.** In "no merge - deploy now", "no" also cleared "deploy", and the same happened with a dash, a parenthesis, an ellipsis or `&&`. Now only list punctuation (`/`, `&`, `+`, `|`, quotes) carries it to the next surface. `--target Codex` is gated like `--target codex`.
+- **Tarball installs listed RePrompter five times in Codex.** The archive carries `grokbot-plugin/`, and Codex loads every `SKILL.md` below its skills folder. The README install command and the upgrade notice now leave it out. When an older install still has that folder, the notice also prints the command to delete it.
+- `goal-command.js` printed `BLOCKED` with exit 0 for a target without `/goal`, such as `openclaw`. It now prints the summary to hand off.
+- `goal-command.js` emitted the rule type `regex_absent`, which `references/outcome-schema.md` does not allow. It now emits a `regex` rule.
+- `goal-command.js` and `route-model.js` ignored `--option=value`: `--target=openclaw` still produced a Codex goal.
+- `goal-command.js` and `route-model.js` still parsed options after `--`.
+- `goal-command.js` missed `OAuth2Client`, blocked flags inside an exclusion such as "without --deploy or --merge", and printed control characters from the request to the terminal.
+- "one-shot an app" did not start the One-Shot lane, while "one-shot a game" did. The skill description names the phrase too.
+- `version-check.js` now names a leftover `grokbot-plugin/` folder even when the install is up to date, and never in a git checkout.
+- `artifact-evaluator.js` counted times, time ranges, timezone offsets, ratios and web addresses (`10:30-11:00`, `+03:00`, `4.5:1`, `localhost:3000`) as file:line references. It still counts a reference inside a link, such as `https://github.com/o/r/blob/main/src/a.ts:42`.
+- `artifact-evaluator.js` counted the pieces of a bracketed IPv6 address such as `https://[fd00:1234::1]:8443/` as file:line references. It also dropped a reference to a file in a folder when the file name reads like a time or a host, such as `path/to/utc:10`.
+- `goal-command.js` printed control characters from an unknown option or an unreadable path in its error message. It now prints them as `\xNN`.
+- `create-past-releases.sh` published when its only argument was empty, took a branch named like a version for its tag, used the notes of v1.2.10 for v1.2.1, reported every failed `gh` call as "may already exist" with exit 0, and published on a mistyped `--dry-run`.
+- `scripts/hermes-package.test.js` changed the config of the developer's own repo when it ran inside a git hook.
+- The fixture commits in `scripts/plugin-package.test.js` and `scripts/hermes-package.test.js` ran the developer's global git hooks, which could fail the tests.
+- The grokbot copy of `route-model.js` was behind the root file. `npm run check` now fails on a stale copy.
+
 ## v14.1.0 (2026-12-22) — Claude Opus 5.6
 
 ### Added

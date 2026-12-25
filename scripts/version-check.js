@@ -206,6 +206,26 @@ function fetchLatestFromGitHub() {
   });
 }
 
+// Installs made before the --exclude below still hold the bundle, which no upgrade refreshes.
+// In a git checkout the folder is tracked source, not a leftover.
+function leftoverBundleCommand(installDir = SKILL_ROOT) {
+  const leftover = path.join(installDir, "grokbot-plugin");
+  if (/[\x00-\x1f\x7f-\x9f]/.test(leftover)) return null;
+  if (!fs.existsSync(leftover) || fs.existsSync(path.join(installDir, ".git"))) return null;
+  return `rm -rf ${shSingleQuote(leftover)}`;
+}
+
+function leftoverBundleLines(installDir) {
+  const command = leftoverBundleCommand(installDir);
+  return command ? [`  Also delete the old bundle copy, which Codex lists as extra skills: ${command}`] : [];
+}
+
+// An upgraded install is no longer behind, but the upgrade does not remove the folder.
+function leftoverNotice(installDir) {
+  const command = leftoverBundleCommand(installDir);
+  return command ? `⚠ reprompter: delete the old bundle copy, which Codex lists as extra skills: ${command}` : null;
+}
+
 // Build the upgrade notice. `installDir` is where this skill copy actually
 // lives (derived from __dirname), so the re-fetch command targets the right
 // folder regardless of runtime — Claude Code, Codex, OpenClaw, Grok CLI, or a
@@ -217,7 +237,9 @@ function formatNotice(local, latest, installDir = SKILL_ROOT) {
     `⚠ reprompter ${local} is behind the latest release ${latest}.`,
     `  Upgrade in place (re-fetch into this install):`,
     `    curl -sL https://github.com/${REPO}/archive/main.tar.gz \\`,
-    `      | tar xz --strip-components=1 -C ${shSingleQuote(installDir)}`,
+    // Codex loads every SKILL.md below its skills folder, so the split bundle must stay out.
+    `      | tar xz --strip-components=1 --exclude='*/grokbot-plugin' -C ${shSingleQuote(installDir)}`,
+    ...leftoverBundleLines(installDir),
     `  (Hermes installs: hermes skills install ${REPO}/skills/reprompter)`,
     `  Then start a NEW session — the skill is cached per session, so an in-place update won't apply until you do.`,
     `  Release notes: https://github.com/${REPO}/releases/latest`,
@@ -261,7 +283,7 @@ async function checkVersion(opts = {}) {
     latest: latest || null,
     behind,
     fromCache,
-    notice: behind ? formatNotice(local, latest, opts.installDir) : null,
+    notice: behind ? formatNotice(local, latest, opts.installDir) : leftoverNotice(opts.installDir),
   };
 }
 
@@ -283,8 +305,9 @@ async function main() {
   } else if (result.notice) {
     process.stdout.write(`${result.notice}\n`);
   }
-  // Default (non-json) path prints ONLY when behind. Up-to-date and
-  // can't-determine both stay silent, so a session hook adds no noise.
+  // Default (non-json) path prints ONLY when behind or when an old bundle copy
+  // should be deleted. Up-to-date and can't-determine otherwise stay silent, so
+  // a session hook adds no noise.
   return 0; // a version check never fails a gate
 }
 

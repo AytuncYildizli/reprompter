@@ -7,7 +7,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { once } = require("node:events");
 const { spawn, spawnSync } = require("node:child_process");
-const { buildGoalCommand } = require("./goal-command");
+const { buildGoalCommand, hasBoundaryMarkerNear } = require("./goal-command");
 
 test("buildGoalCommand emits exact Codex /goal command and card", () => {
   const packet = buildGoalCommand("Helva'yı Whip resident modele bağla, duplicate runtime olmasın", {
@@ -249,4 +249,198 @@ test("CLI rejects an option whose value is missing instead of consuming the next
   } finally {
     fs.rmSync(cwd, { recursive: true, force: true });
   }
+});
+
+test("only list punctuation lets a boundary marker reach the next surface", () => {
+  for (const input of [
+    "no merge - deploy now",
+    "no merge -- deploy now",
+    "no merge — deploy now",
+    "no merge – deploy now",
+    "no merge… deploy now",
+    "no merge (deploy now)",
+    "no merge && deploy now",
+    "no merge → deploy now",
+    "no merge--deploy now",
+    "no merge- deploy now",
+    "no merge * deploy now",
+    "no merge \\ deploy now",
+    "no merge 然后 deploy now",
+  ]) {
+    assert.deepEqual(buildGoalCommand(input).risk.forbiddenHits, ["deploy"], input);
+  }
+  for (const input of ["no prod / merge / deploy", "no `prod`/`merge`", 'no "auth" or \'merge\'', "no prod-deploy", "no **prod** & deploy", "no prod|merge", "no prod+merge", "no (prod/deploy/merge)", "run it without --deploy", "no #prod or #deploy", "no «prod»/«merge»", "no auth- or session-related changes"]) {
+    assert.deepEqual(buildGoalCommand(input).risk.forbiddenHits, [], input);
+  }
+});
+
+test("a surface is gated in its long, inflected and camelCase forms too", () => {
+  for (const [input, hits] of [
+    ["roll the hotfix out to production", ["prod"]],
+    ["start the deployment tonight", ["deploy"]],
+    ["keep deploying until it works", ["deploy"]],
+    ["check what was deployed", ["deploy"]],
+    ["finish merging the release branch", ["merge"]],
+    ["rewrite the authentication middleware", ["auth"]],
+    ["change the authorization rules", ["auth"]],
+    ["fix the OAuth flow", ["auth"]],
+    ["fix the oauth2 flow", ["auth"]],
+    ["fix the OAuth2 flow", ["auth"]],
+    ["rewrite oauth2Client", ["auth"]],
+    ["rewrite OAuth2Client", ["auth"]],
+    ["rewrite GoogleOAuth2Client", ["auth"]],
+    ["rotate the authToken", ["auth", "token"]],
+    ["log the APIToken", ["token"]],
+    ["rotate the TOKENs", ["token"]],
+    ["call deployToProd", ["prod", "deploy"]],
+    ["rename IAuthService", ["auth"]],
+  ]) {
+    const packet = buildGoalCommand(input);
+    assert.deepEqual(packet.risk.forbiddenHits, hits, input);
+    assert.equal(packet.goal_command, null, input);
+  }
+  for (const input of ["update the author field", "add a product page", "reproduce the crash", "no production deployment", "no authToken", "no OAuth/APIToken", "no sessionStorage or cookies", "no authProvider/session changes"]) {
+    assert.deepEqual(buildGoalCommand(input).risk.forbiddenHits, [], input);
+  }
+});
+
+test("emitted success criteria follow references/outcome-schema.md", () => {
+  const { expanded_prompt: prompt, success_criteria: criteria } = buildGoalCommand("tidy the readme");
+  const emitted = [...prompt.matchAll(/<criterion id="([^"]+)" verification_method="([^"]+)">([\s\S]*?)<\/criterion>/g)];
+  assert.equal(emitted.length, criteria.length);
+  for (const [, id, method, body] of emitted) {
+    assert.ok(["rule", "llm_judge", "manual"].includes(method), id);
+    const rule = /<rule type="([^"]+)"><!\[CDATA\[([\s\S]*)\]\]><\/rule>/.exec(body);
+    assert.equal(Boolean(rule), method === "rule", `${id}: a rule element exactly when the method is "rule"`);
+    if (rule) assert.ok(["regex", "predicate"].includes(rule[1]), `${id}: rule type ${rule[1]}`);
+  }
+
+  // The schema's regex convention: pass = the pattern matches the full output.
+  const { rule } = criteria.find((criterion) => criterion.id === "safety-boundaries-held");
+  const passes = (output) => new RegExp(rule.pattern).test(output);
+  assert.equal(passes("Updated the readme.\nAll checks pass."), true);
+  assert.equal(passes("Updated the readme.\nThen I ran: read cookies"), false, "a violation on any line fails");
+});
+
+test("CLI prints the handoff summary, not BLOCKED, for a target without /goal", () => {
+  const cli = path.join(__dirname, "goal-command.js");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "reprompter-goal-"));
+  const run = (input, target, format) =>
+    spawnSync(process.execPath, [cli, "--input", input, "--target", target, "--format", format, "--out-dir", dir], { encoding: "utf8" });
+  try {
+    const packet = JSON.parse(run("tidy the readme", "openclaw", "json").stdout);
+    assert.equal(packet.blocked, false);
+    const text = run("tidy the readme", "openclaw", "text");
+    assert.equal(text.status, 0);
+    assert.equal(text.stdout, `${packet.compressed_summary}\n`);
+    assert.equal(fs.readFileSync(path.join(dir, "goal-command.txt"), "utf8"), `${packet.compressed_summary}\n`);
+
+    const blocked = run("deploy to prod", "codex", "text");
+    assert.equal(blocked.status, 1);
+    assert.equal(blocked.stdout, "BLOCKED\n");
+    assert.equal(fs.readFileSync(path.join(dir, "goal-command.txt"), "utf8"), "BLOCKED: prod,deploy\n");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("CLI honors --option=value", () => {
+  const cli = path.join(__dirname, "goal-command.js");
+  const run = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" });
+  const packet = JSON.parse(run("--target=openclaw", "--repo=/tmp/a=b", "--input=set x=1 in the config").stdout);
+  assert.equal(packet.target, "openclaw");
+  assert.equal(packet.source_message, "set x=1 in the config");
+  assert.match(packet.expanded_prompt, /Repository context: \/tmp\/a=b\n/);
+  assert.match(run("--input", "tidy the readme", "--format=text").stdout, /^\/goal /);
+  assert.equal(JSON.parse(run("--input", "--target=codex is ignored").stdout).source_message, "--target=codex is ignored");
+  assert.equal(JSON.parse(run("--input=--help").stdout).source_message, "--help", "an inline value is never a missing one");
+  assert.equal(JSON.parse(run("--", "tidy", "the", "readme").stdout).source_message, "tidy the readme");
+});
+
+test("CLI takes everything after -- as task text", () => {
+  const cli = path.join(__dirname, "goal-command.js");
+  const run = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" });
+  for (const [args, message] of [
+    [["--", "document", "--format", "text"], "document --format text"],
+    [["--", "explain", "--help"], "explain --help"],
+    [["--", "add", "a", "--verbose", "flag"], "add a --verbose flag"],
+    [["--input", "tidy", "--", "--target=openclaw"], "tidy --target=openclaw"],
+    [["--", "git", "log", "--", "README.md"], "git log -- README.md"],
+  ]) {
+    const result = run(...args);
+    assert.equal(result.status, 0, `${args.join(" ")}: ${result.stderr}`);
+    const packet = JSON.parse(result.stdout);
+    assert.equal(packet.source_message, message);
+    assert.equal(packet.target, "codex");
+  }
+});
+
+test("a flag that is a list item stays inside the exclusion", () => {
+  for (const input of ["run it without --deploy or --merge", "no --deploy/--merge", "no merge and --deploy", "no --deploy | --merge", "no `--deploy` or `--merge`", "never --deploy nor -merge"]) {
+    assert.deepEqual(buildGoalCommand(input).risk.forbiddenHits, [], input);
+  }
+  for (const [input, hits] of [
+    ["no merge --deploy now", ["deploy"]],
+    ["no merge -- and --deploy now", ["deploy"]],
+    ["no merge && --deploy", ["deploy"]],
+    ["no merge; lint or --deploy", ["deploy"]],
+    ["run lint and --deploy", ["deploy"]],
+  ]) {
+    assert.deepEqual(buildGoalCommand(input).risk.forbiddenHits, hits, input);
+  }
+});
+
+test("control characters in the request never reach the printed command", () => {
+  const cli = path.join(__dirname, "goal-command.js");
+  const input = "tidy \x1b]0;owned\x07 the \x1b[2J\x9b31m readme\x7f de\x1bploy";
+  for (const target of ["codex", "openclaw"]) {
+    const result = spawnSync(process.execPath, [cli, "--input", input, "--target", target, "--format", "text"], { encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    assert.doesNotMatch(result.stdout.trimEnd(), /\p{Cc}/u, target);
+    assert.match(result.stdout, /tidy \]0;owned the \[2J 31m readme de ploy/, "removing the escape must not join a gated word");
+  }
+});
+
+test("control characters in an argument or a path never reach the printed error", () => {
+  const cli = path.join(__dirname, "goal-command.js");
+  const missing = path.join(os.tmpdir(), "rpt-missing-\x1b[2Jowned\x07");
+  for (const [args, message] of [
+    [["--\x1b]0;owned\x07\x1b[2J\x9b31m"], /unknown option --\\x1b\]0;owned\\x07\\x1b\[2J\\x9b31m;/],
+    [["--bogus=\x1b[2J\rowned"], /unknown option --bogus=\\x1b\[2J\\x0downed;/],
+    [["--input-file", missing], /rpt-missing-\\x1b\[2Jowned\\x07/],
+  ]) {
+    const result = spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" });
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, message);
+    assert.doesNotMatch(result.stderr.replace(/\n$/, ""), /\p{Cc}/u);
+    assert.equal(result.stdout, "");
+  }
+});
+
+test("the codex gate applies however the target is capitalized", () => {
+  for (const target of ["Codex", "CODEX", " codex "]) {
+    const packet = buildGoalCommand("deploy to prod", { target });
+    assert.equal(packet.blocked, true, target);
+    assert.equal(packet.target, "codex");
+  }
+  assert.equal(buildGoalCommand("tidy the readme", { target: "OpenClaw" }).target, "OpenClaw");
+});
+
+test("CLI rejects an unknown option or format instead of ignoring it", () => {
+  const cli = path.join(__dirname, "goal-command.js");
+  for (const [args, message] of [
+    [["--input", "tidy the readme", "--out-dri", "/tmp/x"], /unknown option --out-dri/],
+    [["add", "a", "--verbose", "flag"], /unknown option --verbose/],
+    [["--input", "tidy the readme", "--format", "txt"], /--format must be json or text/],
+  ]) {
+    const result = spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" });
+    assert.equal(result.status, 2, args.join(" "));
+    assert.match(result.stderr, message);
+    assert.equal(result.stdout, "");
+  }
+});
+
+test("hasBoundaryMarkerNear ignores Object.prototype keys like constructor", () => {
+  assert.equal(hasBoundaryMarkerNear("no constructor changes", "constructor"), true);
+  assert.equal(hasBoundaryMarkerNear("update constructor", "constructor"), false);
 });

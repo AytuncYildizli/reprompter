@@ -526,3 +526,103 @@ test("CLI does not wait for the deadline when the connection drops mid-body", ()
     assert.equal(JSON.parse(res.stdout).latest, null);
   }
 });
+
+test("the documented install and the upgrade notice leave exactly one SKILL.md", { skip: process.platform === "win32" }, () => {
+  // Codex loads every SKILL.md below its skills folder, so a nested grokbot-plugin/ showed up as four more skills.
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "rpt-install-"));
+  const source = path.join(root, "reprompter-main");
+  for (const file of ["SKILL.md", "scripts/version-check.js", "references/a.md", "grokbot-plugin/plugin.json", "grokbot-plugin/skills/reprompter/SKILL.md"]) {
+    fs.mkdirSync(path.dirname(path.join(source, file)), { recursive: true });
+    fs.writeFileSync(path.join(source, file), "x");
+  }
+  const archive = path.join(root, "main.tar.gz");
+  assert.equal(spawnSync("tar", ["czf", archive, "-C", root, "reprompter-main"]).status, 0);
+
+  const readme = fs.readFileSync(path.join(__dirname, "..", "README.md"), "utf8");
+  const bundle = require("../grokbot-plugin/skills/reprompter/scripts/version-check");
+  const documented = /curl -sL \S+main\.tar\.gz \| \\\n\s*tar xz .*/.exec(readme)[0];
+  const upgrade = (notice) => /curl -sL [^\n]*\\\n[^\n]*/.exec(notice)[0];
+  try {
+    for (const [name, commandFor] of [
+      ["README install", () => documented],
+      ["upgrade notice", (dir) => upgrade(formatNotice("1.0.0", "1.0.1", dir))],
+      ["grokbot copy's upgrade notice", (dir) => upgrade(bundle.formatNotice("1.0.0", "1.0.1", dir))],
+    ]) {
+      const cwd = fs.mkdtempSync(path.join(root, "cwd-"));
+      const installed = path.join(cwd, "skills", "reprompter");
+      fs.mkdirSync(installed, { recursive: true });
+      const command = commandFor(installed).replace(/curl -sL \S+/, `cat '${archive}'`);
+      const run = spawnSync("sh", ["-c", command], { cwd, encoding: "utf8" });
+      assert.equal(run.status, 0, `${name}: ${run.stderr}`);
+      assert.deepEqual(fs.readdirSync(installed).sort(), ["SKILL.md", "references", "scripts"], name);
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a leftover grokbot-plugin folder is reported even when the install is not behind", async () => {
+  const bundle = require("../grokbot-plugin/skills/reprompter/scripts/version-check");
+  const installDir = fs.mkdtempSync(path.join(os.tmpdir(), "rpt it's-"));
+  const leftover = path.join(installDir, "grokbot-plugin");
+  try {
+    for (const check of [checkVersion, bundle.checkVersion]) {
+      for (const latest of ["1.0.1", null]) {
+        const run = () => check({ local: "1.0.1", useCache: false, installDir, fetchLatest: async () => latest });
+        assert.equal((await run()).notice, null);
+        fs.mkdirSync(leftover);
+        const { behind, notice } = await run();
+        assert.equal(behind, false);
+        assert.doesNotMatch(notice, /behind|curl/);
+        assert.equal(spawnSync("sh", ["-c", /rm -rf .*/.exec(notice)[0]]).status, 0);
+        assert.equal(fs.existsSync(leftover), false, notice);
+      }
+    }
+  } finally {
+    fs.rmSync(installDir, { recursive: true, force: true });
+  }
+});
+
+test("a git checkout is never told to delete its own grokbot-plugin folder", async () => {
+  const bundle = require("../grokbot-plugin/skills/reprompter/scripts/version-check");
+  const installDir = fs.mkdtempSync(path.join(os.tmpdir(), "rpt-checkout-"));
+  fs.mkdirSync(path.join(installDir, "grokbot-plugin"));
+  fs.writeFileSync(path.join(installDir, ".git"), "gitdir: elsewhere\n"); // a worktree has a .git file, not a folder
+  try {
+    for (const check of [checkVersion, bundle.checkVersion]) {
+      const run = (local) => check({ local, useCache: false, installDir, fetchLatest: async () => "1.0.1" });
+      assert.equal((await run("1.0.1")).notice, null);
+      const { notice } = await run("1.0.0");
+      assert.match(notice, /is behind/);
+      assert.doesNotMatch(notice, /rm -rf/);
+    }
+  } finally {
+    fs.rmSync(installDir, { recursive: true, force: true });
+  }
+});
+
+test("the upgrade notice says to delete a grokbot-plugin folder an older install left behind", () => {
+  const bundle = require("../grokbot-plugin/skills/reprompter/scripts/version-check");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rpt it's-"));
+  const leftover = path.join(dir, "grokbot-plugin");
+  try {
+    for (const format of [formatNotice, bundle.formatNotice]) {
+      assert.doesNotMatch(format("1.0.0", "1.0.1", dir), /rm -rf/);
+      fs.mkdirSync(leftover);
+      const command = /rm -rf .*/.exec(format("1.0.0", "1.0.1", dir))[0];
+      assert.equal(spawnSync("sh", ["-c", command]).status, 0);
+      assert.equal(fs.existsSync(leftover), false, command);
+      assert.equal(fs.existsSync(dir), true);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("formatNotice refuses to emit cleanup commands for paths with terminal control chars", () => {
+  const { formatNotice } = require("./version-check");
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "rpt-ctrl-"));
+  const dirty = path.join(base, "dir\x1b[31m");
+  fs.mkdirSync(path.join(dirty, "grokbot-plugin"), { recursive: true });
+  assert.equal(formatNotice("1.0.0", "2.0.0", dirty).includes("rm -rf"), false);
+});

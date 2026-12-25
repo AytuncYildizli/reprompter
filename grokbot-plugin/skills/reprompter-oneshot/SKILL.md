@@ -2,7 +2,7 @@
 name: reprompter-oneshot
 description: |
   RePrompter Build intent: one prompt that builds a whole app/game/site in one session (default).
-  Use when: "one-shot this", "one-shot a X", "tek promptla", "tek seferde", "vibe a game", "build me a whole app", "build me a whole game", "build me a whole site", "build me X like <product>", or when reprompter-improve's specifiability router picks outcome-prose.
+  Use when: "one-shot this", "one-shot a X", "one-shot an X", "tek promptla", "tek seferde", "vibe a game", "build me a whole app", "build me a whole game", "build me a whole site", "build me X like <product>", or when reprompter-improve's specifiability router picks outcome-prose.
   Don't use for bounded changes (bugfix, endpoint, a feature in named files); use reprompter-improve.
   Outputs: three-paragraph prose build brief (named reference, staffing with a separate harsh checker, 5-12 item done-list + stack). Not scored on the six dimensions.
 ---

@@ -35,9 +35,42 @@ function hasSection(text, sectionName) {
   return lowered.includes(`<${normalized.replace(/\s+/g, "_")}>`) || lowered.includes(normalized);
 }
 
+// Looks like file:line, but the name is a host, or has no letters besides those of a time:
+// 4.5:1, 10:30-11:00, 2026-12-25T10:30:00+03:00, 9:00am-17:00, UTC+05:30.
+const NOT_A_FILE = /^(?:localhost|(?:\P{L}|T|Z|[AP]M|UTC|GMT)*)$/iu;
+
+// What separates one word from the next.
+const WORD_BREAK = "\\s|\"'`<>()[\\]{},;";
+
+// The part of a web address that can hold a port: it ends at a word break, except that a
+// bracketed IPv6 host belongs to it. A path after it may still cite file:line.
+const ORIGIN_CHARS = `[^/?#${WORD_BREAK}]*`;
+const URL_ORIGIN = new RegExp(
+  `[a-z][a-z\\d]{0,20}://(?:${ORIGIN_CHARS}@)?(?:\\[[\\da-f:.]+(?:%[\\w.~-]+)?\\])?${ORIGIN_CHARS}`,
+  "gi"
+);
+
+// `name` is what a file:line candidate has before its first colon.
+function namesFile(name) {
+  // Past an assignment or a user@: HOST=localhost:3000, git@localhost:22.
+  const target = name.split(/[=@]/).pop();
+  const base = target.split("/").pop();
+  if (!NOT_A_FILE.test(base)) return true;
+  // In a folder, a name made only of time or host words is a file: path/to/utc:10.
+  // With a digit it is still a time: logs/2026-12-25T10:30.
+  return target.includes("/") && /\p{L}/u.test(base) && !/\p{N}/u.test(base);
+}
+
 function countLineRefs(text) {
-  const matches = String(text || "").match(/\b[^\s:]+:\d+(?::\d+)?\b/g);
-  return matches ? matches.length : 0;
+  // Origins go before the split: the pieces of https://[fd00:1234::1]:8443 look like file:line.
+  const words = String(text || "").replace(URL_ORIGIN, " ").split(new RegExp(`[${WORD_BREAK}]+`));
+  return words.flatMap((word) =>
+    [...word.matchAll(/\b[^:]+:\d+(?::\d+)?\b/g)].filter(({ 0: ref, index }) => {
+      // \b knows only ASCII letters, so the match for "журнал2:14" starts at the "2".
+      if (/\p{L}/u.test(word[index - 1] || "")) return true;
+      return namesFile(ref.split(":")[0]);
+    })
+  ).length;
 }
 
 function scoreClarity(text) {

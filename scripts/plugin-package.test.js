@@ -169,7 +169,7 @@ test("skill discovery stays explicit while preserving supported Reprompter entry
     assert.match(skill, /Use when:.*"reprompt"/);
     assert.match(skill, /Use when:.*"before \/goal"/);
     assert.match(skill, /Use when:.*"one-shot this"/);
-    for (const phrase of ["one-shot a X", "tek promptla", "reprompt"]) {
+    for (const phrase of ["one-shot a X", "one-shot an X", "tek promptla", "reprompt"]) {
       assert.ok(skill.split("\n").some((line) => line.includes("Use when:") && line.includes(`"${phrase}"`)), `description names "${phrase}"`);
     }
     assert.doesNotMatch(skill, /multi-agent tasks, audits/);
@@ -221,4 +221,109 @@ test("plugin scripts exactly match the generator filter and exclude benchmark ru
 test("generated plugin manifest directory contains only plugin.json", () => {
   const entries = fs.readdirSync(path.join(pluginRoot, ".claude-plugin")).sort();
   assert.deepEqual(entries, ["plugin.json"]);
+});
+
+test("sync-copies.sh fails on a stale grokbot copy until --apply refreshes it", () => {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), "rpt-sync-"));
+  const copy = "grokbot-plugin/skills/reprompter/scripts/tool.js";
+  const files = {
+    "scripts/tool.js": "new\n",
+    [copy]: "old\n",
+    "grokbot-plugin/DIVERGED-COPIES": "# none\n",
+    "grokbot-plugin/sync-copies.sh": fs.readFileSync(path.join(repoRoot, "grokbot-plugin/sync-copies.sh")),
+  };
+  for (const [file, content] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true });
+    fs.writeFileSync(path.join(repo, file), content);
+  }
+  git(repo, "init", "-q");
+  git(repo, "add", ".");
+  const sync = (...args) => spawnSync("bash", ["grokbot-plugin/sync-copies.sh", ...args], { cwd: repo, encoding: "utf8", env: gitFreeEnv });
+
+  const stale = sync();
+  assert.equal(stale.status, 1, stale.stdout);
+  assert.match(stale.stdout, new RegExp(`^STALE ${copy} `, "m"));
+  assert.equal(fs.readFileSync(path.join(repo, copy), "utf8"), "old\n", "a check never writes");
+  assert.equal(sync("--apply").status, 0);
+  assert.equal(fs.readFileSync(path.join(repo, copy), "utf8"), "new\n");
+  assert.equal(sync().status, 0);
+});
+
+// A throwaway repo plus a stub `gh` that logs its arguments. `ghBody` decides what it does.
+function runReleaseScript({ changelog, tags = [], branches = [], args = [], ghBody = "exit 0" }) {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), "rpt-releases-"));
+  const bin = path.join(repo, "bin");
+  const log = path.join(repo, "gh.log");
+  fs.mkdirSync(bin);
+  fs.writeFileSync(path.join(bin, "gh"), `#!/bin/sh\necho "$1 $2 $3" >> "$GH_STUB_LOG"\n${ghBody}\n`, { mode: 0o755 });
+  fs.writeFileSync(path.join(repo, "CHANGELOG.md"), changelog);
+  git(repo, "init", "-q");
+  git(repo, "add", "CHANGELOG.md");
+  // A global core.hooksPath or an init template may add hooks, which must not run on this commit.
+  git(repo, "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "core.hooksPath=/dev/null", "commit", "-q", "--no-gpg-sign", "-m", "init");
+  for (const tag of tags) git(repo, "-c", "tag.gpgSign=false", "tag", tag);
+  for (const branch of branches) git(repo, "branch", branch);
+  const run = spawnSync("bash", [path.join(__dirname, "create-past-releases.sh"), ...args], {
+    cwd: repo,
+    encoding: "utf8",
+    env: { ...gitFreeEnv, GH_STUB_LOG: log, PATH: `${bin}${path.delimiter}${process.env.PATH}` },
+  });
+  return { ...run, gh: fs.existsSync(log) ? fs.readFileSync(log, "utf8").trim().split("\n") : [] };
+}
+
+test("the release-script fixture commits even when a global hook rejects every commit", { skip: process.platform === "win32" }, () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "rpt-home-"));
+  const hooks = path.join(home, "hooks");
+  fs.mkdirSync(hooks);
+  fs.writeFileSync(path.join(hooks, "pre-commit"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+  fs.writeFileSync(path.join(home, ".gitconfig"), `[core]\n\thooksPath = "${hooks}"\n`);
+  const saved = { ...gitFreeEnv };
+  Object.assign(gitFreeEnv, { HOME: home, XDG_CONFIG_HOME: path.join(home, ".config") });
+  try {
+    const run = runReleaseScript({ changelog: "## v1.1.0 (x)\n\nnotes\n", tags: ["v1.1.0"], args: ["--dry-run"] });
+    assert.equal(run.status, 0, run.stderr);
+  } finally {
+    for (const key of Object.keys(gitFreeEnv)) delete gitFreeEnv[key];
+    Object.assign(gitFreeEnv, saved);
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test("create-past-releases.sh does not take a branch named like a version for its tag", () => {
+  const run = runReleaseScript({ changelog: "## v1.1.0 (x)\n\nnotes\n", branches: ["v1.1.0"] });
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, /Tag v1\.1\.0 not found/);
+  assert.deepEqual(run.gh, [], "gh would create the missing tag on the default branch");
+});
+
+test("create-past-releases.sh uses the notes of the exact version", () => {
+  const run = runReleaseScript({
+    changelog: "## v1.2.10 (x)\n\nnotes for ten\n\n## v1.2.1 (x)\n\nnotes for one\n",
+    tags: ["v1.2.10", "v1.2.1"],
+    args: ["--dry-run"],
+  });
+  assert.equal(run.status, 0, run.stderr);
+  const notes = run.stdout.split("=== v1.2.1 ")[1];
+  assert.match(notes, /notes for one/);
+  assert.doesNotMatch(notes, /notes for ten/);
+});
+
+test("create-past-releases.sh reports a failed gh call instead of calling it already released", () => {
+  const changelog = "## v1.1.0 (x)\n\nnotes\n";
+  const failed = runReleaseScript({ changelog, tags: ["v1.1.0"], ghBody: 'echo "HTTP 401: Bad credentials" >&2\nexit 1' });
+  assert.equal(failed.status, 1);
+  assert.match(failed.stderr, /Bad credentials/);
+  assert.doesNotMatch(failed.stdout, /Skipped|Done/);
+
+  const existing = runReleaseScript({ changelog, tags: ["v1.1.0"] });
+  assert.equal(existing.status, 0, existing.stderr);
+  assert.deepEqual(existing.gh, ["release view v1.1.0"], "an existing release is left alone");
+});
+
+test("create-past-releases.sh rejects a mistyped --dry-run instead of publishing", () => {
+  for (const args of [["--dryrun"], ["--dry-run", "--bogus"], [""], ["", ""], ["--dry-run", ""]]) {
+    const run = runReleaseScript({ changelog: "## v1.1.0 (x)\n\nnotes\n", tags: ["v1.1.0"], args });
+    assert.equal(run.status, 2, JSON.stringify(args));
+    assert.deepEqual(run.gh, []);
+  }
 });
