@@ -64,12 +64,18 @@ function shSingleQuote(value) {
   return `'${String(value).replace(/'/g, "'\\''")}'`;
 }
 
-// Parse the first semver-looking triple out of a string. Returns [maj, min, pat]
-// or null. Tolerates a leading "v" and surrounding text.
+// The first semver-looking triple in a string, digits exactly as written, or null.
+// Tolerates a leading "v" and surrounding text.
+function extractVersion(str) {
+  const m = typeof str === "string" ? str.match(/\d+\.\d+\.\d+/) : null;
+  return m ? m[0] : null;
+}
+
+// Same triple as [maj, min, pat] numbers, for comparison only: joining them back
+// into a string turns a huge component into "1e+21".
 function parseVersion(str) {
-  if (typeof str !== "string") return null;
-  const m = str.match(/(\d+)\.(\d+)\.(\d+)/);
-  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+  const version = extractVersion(str);
+  return version ? version.split(".").map(Number) : null;
 }
 
 // -1 if a < b, 0 if equal, 1 if a > b. null if either side is unparseable
@@ -107,15 +113,18 @@ function cachePath() {
 // A null `latest` that is still fresh means "we recently failed — don't retry
 // the network yet", which is how offline/restricted sessions avoid repeating
 // the timeout. Positive and negative entries use different TTLs.
-function readCache(now, file = cachePath()) {
+function readCache(now, file) {
   try {
-    const c = JSON.parse(fs.readFileSync(file, "utf8"));
+    // cachePath() resolves inside the try: os.homedir() throws for a user with no home directory.
+    const c = JSON.parse(fs.readFileSync(file || cachePath(), "utf8"));
     // Cache must be repo-scoped: a fork / REPROMPTER_REPO override must not
     // reuse another repo's latest. Pre-repo cache entries (no `repo`) are
     // honored only for the default repo for backward compatibility.
     const repoMatches = c && (c.repo === REPO || (c.repo == null && REPO === DEFAULT_REPO));
     if (!repoMatches || typeof c.checkedAt !== "number") return null;
     const age = now - c.checkedAt;
+    // A checkedAt in the future (clock moved back, bad write) would stay fresh forever.
+    if (age < 0) return null;
     if (parseVersion(c.latest)) {
       if (age < CACHE_TTL_MS) return { latest: c.latest };
     } else if (c.latest === null && age < NEG_CACHE_TTL_MS) {
@@ -127,11 +136,12 @@ function readCache(now, file = cachePath()) {
   return null;
 }
 
-function writeCache(latest, now, file = cachePath()) {
+function writeCache(latest, now, file) {
   try {
-    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const target = file || cachePath();
+    fs.mkdirSync(path.dirname(target), { recursive: true });
     // Normalize to null so a failed lookup is recorded as a negative entry.
-    fs.writeFileSync(file, JSON.stringify({ checkedAt: now, latest: latest ?? null, repo: REPO }), "utf8");
+    fs.writeFileSync(target, JSON.stringify({ checkedAt: now, latest: latest ?? null, repo: REPO }), "utf8");
   } catch {
     /* cache is best-effort; never fail the check on a write error */
   }
@@ -145,6 +155,12 @@ function fetchLatestFromGitHub() {
     return Promise.resolve(parseVersion(inject) ? inject.replace(/^v/, "") : null);
   }
   return new Promise((resolve) => {
+    // Wall-clock deadline. req.setTimeout() only counts idle time on a connected
+    // socket, so a hung DNS lookup or a dropped connect would outlive it.
+    const finish = (value) => {
+      clearTimeout(deadline);
+      resolve(value);
+    };
     const req = https.request(
       {
         hostname: "api.github.com",
@@ -157,8 +173,9 @@ function fetchLatestFromGitHub() {
       },
       (res) => {
         if (res.statusCode !== 200) {
-          res.resume();
-          return resolve(null);
+          // Draining instead would let a stalled error body hold the process open.
+          req.destroy();
+          return finish(null);
         }
         let body = "";
         res.setEncoding("utf8");
@@ -168,18 +185,18 @@ function fetchLatestFromGitHub() {
         res.on("end", () => {
           try {
             const tag = JSON.parse(body).tag_name;
-            resolve(parseVersion(tag) ? tag.replace(/^v/, "") : null);
+            finish(parseVersion(tag) ? tag.replace(/^v/, "") : null);
           } catch {
-            resolve(null);
+            finish(null);
           }
         });
       }
     );
-    req.on("error", () => resolve(null));
-    req.setTimeout(NET_TIMEOUT_MS, () => {
+    const deadline = setTimeout(() => {
       req.destroy();
-      resolve(null);
-    });
+      finish(null);
+    }, NET_TIMEOUT_MS);
+    req.on("error", () => finish(null));
     req.end();
   });
 }
@@ -226,6 +243,9 @@ async function checkVersion(opts = {}) {
     // (and the full ~3s timeout) for offline/restricted sessions.
     if (useCache) writeCache(latest, now, opts.cacheFile);
   }
+  // Only the matched x.y.z goes into the notice: a release tag or a cache entry
+  // is outside text, and the notice is printed into the session.
+  latest = extractVersion(latest);
 
   const behind = compareVersions(local, latest) === -1;
   return {

@@ -55,6 +55,13 @@ test("fails artifact without line refs when required", () => {
   assert.ok(result.gaps.some((gap) => gap.includes("file:line")));
 });
 
+test("a section name with regex metacharacters is matched literally instead of throwing", () => {
+  const spec = { requiredSections: ["c++ (notes"], requiresLineRefs: false, threshold: 0 };
+
+  assert.deepEqual(evaluateArtifact("plain text", spec).stats.missingSections, ["c++ (notes"]);
+  assert.deepEqual(evaluateArtifact("<c++_(notes>\nbody", spec).stats.missingSections, []);
+});
+
 test("flags forbidden pattern boundary violations", () => {
   const result = evaluateArtifact(GOOD_ARTIFACT + "\nDo not edit config, but edited .env anyway", {
     forbiddenPatterns: ["edited \\.env"],
