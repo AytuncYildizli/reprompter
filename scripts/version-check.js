@@ -147,13 +147,16 @@ function writeCache(latest, now, file) {
   }
 }
 
+// REPROMPTER_VERSION_LATEST as x.y.z, or null when it is unset or not a version.
+function versionOverride() {
+  return extractVersion(process.env.REPROMPTER_VERSION_LATEST);
+}
+
 // Resolve the latest published release version (string, no leading "v") or null.
 // Honors REPROMPTER_VERSION_LATEST as a manual/offline override before any network.
 function fetchLatestFromGitHub() {
-  const inject = process.env.REPROMPTER_VERSION_LATEST;
-  if (inject) {
-    return Promise.resolve(parseVersion(inject) ? inject.replace(/^v/, "") : null);
-  }
+  const override = versionOverride();
+  if (override) return Promise.resolve(override);
   return new Promise((resolve) => {
     // Wall-clock deadline. req.setTimeout() only counts idle time on a connected
     // socket, so a hung DNS lookup or a dropped connect would outlive it.
@@ -230,7 +233,7 @@ async function checkVersion(opts = {}) {
   const fetchLatest = opts.fetchLatest || fetchLatestFromGitHub;
   // A cached release must not shadow a REPROMPTER_VERSION_LATEST override, and the
   // override must not be stored as if GitHub had published it.
-  const overridden = !opts.fetchLatest && Boolean(process.env.REPROMPTER_VERSION_LATEST);
+  const overridden = !opts.fetchLatest && versionOverride() !== null;
   const useCache = opts.useCache !== false && !overridden;
 
   const cached = useCache ? readCache(now, opts.cacheFile) : null;

@@ -204,7 +204,7 @@ test("CLI writes machine-readable goal artifacts", () => {
 
 test("only a real UI mention is labelled as dashboard work", () => {
   const label = (input) => buildGoalCommand(input).goal_command_card.objective.split(":")[0];
-  for (const input of ["build a CLI parser", "write a guide for contributors", "make the test suite quicker", "require node 22", "port the Louis XIV quiz"]) {
+  for (const input of ["build a CLI parser", "write a guide for contributors", "make the test suite quicker", "require node 22", "port the Louis XIV quiz", "corrige le texte d'aujourd'hui", "look up the uid"]) {
     assert.doesNotMatch(label(input), /dashboard/i, input);
     assert.match(buildGoalCommand(input).goal_command, /^\/goal Execute a bounded product\/engineering mission /, input);
   }
@@ -232,6 +232,8 @@ test("CLI rejects an option whose value is missing instead of consuming the next
       ["--out-dir", "--input", "tidy the readme", "--out-dir", "--format", "text"],
       ["--out-dir", "--input", "tidy the readme", "--out-dir"],
       ["--out-dir", "--input", "tidy the readme", "--out-dir", "-h"],
+      ["--out-dir", "--input", "tidy the readme", "--out-dir", "--formt", "text"],
+      ["--target", "--input", "tidy the readme", "--target", "--json"],
       ["--repo", "--input", "tidy the readme", "--repo", "--format", "text"],
     ]) {
       const result = run(...args);

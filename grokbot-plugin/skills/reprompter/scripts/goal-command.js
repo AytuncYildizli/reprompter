@@ -30,8 +30,10 @@ function parseArgs(argv) {
     let value;
     if (VALUE_OPTIONS.includes(arg)) {
       value = argv[++i];
-      // Only a known option counts as a missing value: task text may itself start with "--".
-      if (value === undefined || ["--help", "-h", ...VALUE_OPTIONS].includes(value)) {
+      // Task text may itself start with a dash, so there only a known option counts as a missing value.
+      const isText = arg === "--input" || arg === "--message";
+      const isOption = isText ? ["--help", "-h", ...VALUE_OPTIONS].includes(value) : value?.startsWith("-");
+      if (value === undefined || isOption) {
         throw new Error(`${arg} needs a value`);
       }
     }
@@ -169,8 +171,8 @@ function inferRisk(input) {
 
 function inferTaskLabel(input, route) {
   const low = String(input || "").toLowerCase();
-  // "ui" must start or end a word ("UIKit", "SwiftUI", "GUIs"); as a substring it also matched "build".
-  const mentionsUi = /(?<!\p{Script=Latin})ui|(ui|(g|t|web)uis)(?!\p{Script=Latin})/u.test(low);
+  // Whole words only: as a substring "ui" also matched "build" and "guide".
+  const mentionsUi = /(?<!\p{Script=Latin})(ui|gui|tui|webui|swiftui|uikit)s?(?!\p{Script=Latin})/u.test(low);
   if (low.includes("dashboard") || mentionsUi) return "dashboard/product-surface delivery";
   if (low.includes("memory") || low.includes("mahmory")) return "runtime-memory reliability";
   if (low.includes("helva") || low.includes("local model")) return "local-model lane integration";

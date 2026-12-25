@@ -470,6 +470,9 @@ test("REPROMPTER_VERSION_LATEST wins over a cached release and is never cached i
     fs.writeFileSync(cacheFile, cached);
     assert.equal(run().latest, "99.0.0");
     assert.equal(fs.readFileSync(cacheFile, "utf8"), cached);
+
+    env.REPROMPTER_VERSION_LATEST = "auto";
+    assert.equal(run().latest, "12.5.0", "a value that is not a version counts as unset");
   }
 });
 
