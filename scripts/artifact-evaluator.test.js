@@ -85,3 +85,22 @@ test("times, ratios and web addresses are not file:line references", () => {
     assert.equal(refs(text), 1, text);
   }
 });
+
+test("a file:line reference glued to a web address still counts", () => {
+  const refs = (text) => evaluateArtifact(text).stats.lineRefCount;
+  for (const text of ["https://github.com/o/r/blob/main/src/a.ts:42", "https://x.dev:8443/src/a.ts:42", "src/a.ts:42→https://x.dev:8443/pr/1", "src/a.ts:42=https://x.dev/pr/1", "file:///src/a.ts:42"]) {
+    assert.equal(refs(text), 1, text);
+  }
+  for (const text of ["https://x.dev:8443/pr/1", "https://x.dev/t/10:30", "https://x.dev/log?at=10:30", "redis://cache:6379/0"]) {
+    assert.equal(refs(text), 0, text);
+  }
+});
+
+test("time ranges and timezone offsets are not file:line references", () => {
+  const refs = (text) => evaluateArtifact(text).stats.lineRefCount;
+  for (const text of ["10:30-11:00", "10:30–11:00", "9-17:30", "9:00am-17:00", "+03:00", "2026-12-25T10:30:00+03:00", "2026-12-25T10:30:00-05:00", "10:30UTC+05:30", "UTC−05:30",
+    "2026-12-25T10:00/2026-12-25T11:00", "2026-12-25T10:00-2026-12-25T11:00", "logs/2026-12-25T10:30"]) {
+    assert.equal(refs(text), 0, text);
+  }
+  assert.equal(refs("src/2026-12-25-report.md:7 at 10:30-11:00"), 1);
+});

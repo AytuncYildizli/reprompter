@@ -7,7 +7,7 @@
 name: reprompter
 description: |
   Two intents: Improve ("reprompt this") emits a scored spec prompt; Build ("one-shot this") emits a build prompt for a whole app/game/site.
-  Use when: explicit "reprompt" or "clean up this prompt", "before /goal", "one-shot this", "one-shot a X", or "tek promptla". Quoted keywords and ordinary audit, review, research, multi-agent, or parallel implementation requests do not select it.
+  Use when: explicit "reprompt" or "clean up this prompt", "before /goal", "one-shot this", "one-shot a X", "one-shot an X", or "tek promptla". Quoted keywords and ordinary audit, review, research, multi-agent, or parallel implementation requests do not select it.
   Don't use for simple Q&A, casual chat, or execution-only tasks.
   Outputs: structured XML/Markdown prompt + before/after score; /goal command card (Codex/Claude Code/Hermes); a one-prompt build brief for One-Shot.
   Target score: spec >= 7/10.

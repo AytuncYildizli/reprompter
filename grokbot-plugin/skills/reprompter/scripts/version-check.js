@@ -229,10 +229,22 @@ function fetchLatestFromGitHub() {
 }
 
 // Installs made before the --exclude below still hold the bundle, which no upgrade refreshes.
-function leftoverBundleLines(installDir) {
+// In a git checkout the folder is tracked source, not a leftover.
+function leftoverBundleCommand(installDir = SKILL_ROOT) {
   const leftover = path.join(installDir, "grokbot-plugin");
-  if (!fs.existsSync(leftover)) return [];
-  return [`  Also delete the old bundle copy, which Codex lists as extra skills: rm -rf ${shSingleQuote(leftover)}`];
+  if (!fs.existsSync(leftover) || fs.existsSync(path.join(installDir, ".git"))) return null;
+  return `rm -rf ${shSingleQuote(leftover)}`;
+}
+
+function leftoverBundleLines(installDir) {
+  const command = leftoverBundleCommand(installDir);
+  return command ? [`  Also delete the old bundle copy, which Codex lists as extra skills: ${command}`] : [];
+}
+
+// An upgraded install is no longer behind, but the upgrade does not remove the folder.
+function leftoverNotice(installDir) {
+  const command = leftoverBundleCommand(installDir);
+  return command ? `⚠ reprompter: delete the old bundle copy, which Codex lists as extra skills: ${command}` : null;
 }
 
 // Build the upgrade notice. `installDir` is where this skill copy actually
@@ -308,7 +320,7 @@ async function checkVersion(opts = {}) {
     latest: latest || null,
     behind,
     fromCache,
-    notice: behind ? formatNotice(local, latest, opts.installDir, opts.pluginRoot) : null,
+    notice: behind ? formatNotice(local, latest, opts.installDir, opts.pluginRoot) : leftoverNotice(opts.installDir),
   };
 }
 
@@ -336,8 +348,9 @@ async function main() {
   } else if (result.notice) {
     process.stdout.write(`${result.notice}\n`);
   }
-  // Default (non-json) path prints ONLY when behind. Up-to-date and
-  // can't-determine both stay silent, so a session hook adds no noise.
+  // Default (non-json) path prints ONLY when behind or when an old bundle copy
+  // should be deleted. Up-to-date and can't-determine otherwise stay silent, so
+  // a session hook adds no noise.
   return 0; // a version check never fails a gate
 }
 

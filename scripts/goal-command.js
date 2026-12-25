@@ -27,7 +27,8 @@ const SURFACE_FORMS = {
   prod: ["production"],
   deploy: ["deployed", "deploying", "deployment", "deployments"],
   merge: ["merged", "merging"],
-  auth: ["oauth", "oauth2", "authentication", "authorization", "authorisation"],
+  // The tokenizer splits OAuth2Client into O, Auth2 and Client, hence "auth2".
+  auth: ["oauth", "oauth2", "auth2", "authentication", "authorization", "authorisation"],
 };
 
 const VALUE_OPTIONS = ["--input", "--message", "--input-file", "--target", "--format", "--out-dir", "--repo"];
@@ -36,6 +37,10 @@ const FORMATS = ["json", "text"];
 function parseArgs(argv) {
   const args = { input: "", target: "codex", format: "json", outDir: null, repo: null };
   for (let i = 0; i < argv.length; i += 1) {
+    if (argv[i] === "--") {
+      args.input = [args.input, ...argv.slice(i + 1)].filter(Boolean).join(" ");
+      break;
+    }
     const inline = /^(--[a-z-]+)=([\s\S]*)$/.exec(argv[i]);
     const hasInlineValue = inline !== null && VALUE_OPTIONS.includes(inline[1]);
     const arg = hasInlineValue ? inline[1] : argv[i];
@@ -68,7 +73,7 @@ function parseArgs(argv) {
       args.help = true;
     } else if (!arg.startsWith("--")) {
       args.input = [args.input, arg].filter(Boolean).join(" ");
-    } else if (arg !== "--") {
+    } else {
       throw new Error(`unknown option ${arg}; pass task text that contains options as one --input value`);
     }
   }
@@ -86,8 +91,10 @@ function sentenceCase(text) {
 }
 
 function compact(text, max = 720) {
+  // Control characters could drive the terminal that prints this. A space, not nothing:
+  // joining "de\x1bploy" would spell a surface the risk gate never saw.
   const cleaned = String(text || "")
-    .replace(/\s+/g, " ")
+    .replace(/[\s\p{Cc}]+/gu, " ")
     .replace(/[`"']/g, "")
     .trim();
   if (cleaned.length <= max) return cleaned;
@@ -147,6 +154,13 @@ const OPENER_AFTER_MARKER = new RegExp(
   "gu"
 );
 
+// The dashes of a flag that is a list item belong to the item: "no --deploy/--merge",
+// "without `--deploy` or `--merge`". A flag after anything else still breaks the clause.
+const FLAG_ITEM = new RegExp(
+  `((?:(?<![a-z0-9ğüşöçıİ])(?:${[...BOUNDARY_MARKERS, ...BOUNDARY_CONNECTORS].join("|")})\\s+|[/|&+]\\s*)[*_'"\`‘“«]*)--?(?=[a-z0-9])`,
+  "gu"
+);
+
 // authToken stays one list item but also names the surfaces "auth" and "token", so the
 // tokenizer marks the humps instead of splitting there.
 const HUMP = "\u0001";
@@ -157,6 +171,7 @@ function tokenizeWithClauses(input) {
     .replace(CAMEL_HUMPS, HUMP)
     .toLowerCase()
     .replace(OPENER_AFTER_MARKER, "$1")
+    .replace(FLAG_ITEM, "$1")
     .replace(CLAUSE_BREAKS, ` ${CLAUSE_BREAK} `)
     .match(/[a-z0-9ğüşöçıİ\u0001]+|\|\|/g) || [];
 }

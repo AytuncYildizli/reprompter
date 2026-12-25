@@ -12,9 +12,12 @@
 - `goal-command.js` printed `BLOCKED` with exit 0 for a target without `/goal`, such as `openclaw`. It now prints the summary to hand off.
 - `goal-command.js` emitted the rule type `regex_absent`, which `references/outcome-schema.md` does not allow. It now emits a `regex` rule.
 - `goal-command.js` and `route-model.js` ignored `--option=value`: `--target=openclaw` still produced a Codex goal.
-- "one-shot an app" did not start the One-Shot lane, while "one-shot a game" did.
-- `artifact-evaluator.js` counted times, ratios and web addresses (`10:30`, `4.5:1`, `localhost:3000`) as file:line references.
-- `create-past-releases.sh` took a branch named like a version for its tag, used the notes of v1.2.10 for v1.2.1, reported every failed `gh` call as "may already exist" with exit 0, and published on a mistyped `--dry-run`.
+- `goal-command.js` and `route-model.js` still parsed options after `--`.
+- `goal-command.js` missed `OAuth2Client`, blocked flags inside an exclusion such as "without --deploy or --merge", and printed control characters from the request to the terminal.
+- "one-shot an app" did not start the One-Shot lane, while "one-shot a game" did. The skill description names the phrase too.
+- `version-check.js` now names a leftover `grokbot-plugin/` folder even when the install is up to date, and never in a git checkout.
+- `artifact-evaluator.js` counted times, time ranges, timezone offsets, ratios and web addresses (`10:30-11:00`, `+03:00`, `4.5:1`, `localhost:3000`) as file:line references. It still counts a reference inside a link, such as `https://github.com/o/r/blob/main/src/a.ts:42`.
+- `create-past-releases.sh` published when its only argument was empty, took a branch named like a version for its tag, used the notes of v1.2.10 for v1.2.1, reported every failed `gh` call as "may already exist" with exit 0, and published on a mistyped `--dry-run`.
 - `scripts/hermes-package.test.js` changed the config of the developer's own repo when it ran inside a git hook.
 - The grokbot copy of `route-model.js` was behind the root file. `npm run check` now fails on a stale copy.
 

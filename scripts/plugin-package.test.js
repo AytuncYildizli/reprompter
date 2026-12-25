@@ -169,7 +169,7 @@ test("skill discovery stays explicit while preserving supported Reprompter entry
     assert.match(skill, /Use when:.*"reprompt"/);
     assert.match(skill, /Use when:.*"before \/goal"/);
     assert.match(skill, /Use when:.*"one-shot this"/);
-    for (const phrase of ["one-shot a X", "tek promptla", "reprompt"]) {
+    for (const phrase of ["one-shot a X", "one-shot an X", "tek promptla", "reprompt"]) {
       assert.ok(skill.split("\n").some((line) => line.includes("Use when:") && line.includes(`"${phrase}"`)), `description names "${phrase}"`);
     }
     assert.doesNotMatch(skill, /multi-agent tasks, audits/);
@@ -302,9 +302,9 @@ test("create-past-releases.sh reports a failed gh call instead of calling it alr
 });
 
 test("create-past-releases.sh rejects a mistyped --dry-run instead of publishing", () => {
-  for (const args of [["--dryrun"], ["--dry-run", "--bogus"]]) {
+  for (const args of [["--dryrun"], ["--dry-run", "--bogus"], [""], ["", ""], ["--dry-run", ""]]) {
     const run = runReleaseScript({ changelog: "## v1.1.0 (x)\n\nnotes\n", tags: ["v1.1.0"], args });
-    assert.equal(run.status, 2, args.join(" "));
+    assert.equal(run.status, 2, JSON.stringify(args));
     assert.deepEqual(run.gh, []);
   }
 });

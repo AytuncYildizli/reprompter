@@ -35,16 +35,20 @@ function hasSection(text, sectionName) {
   return lowered.includes(`<${normalized.replace(/\s+/g, "_")}>`) || lowered.includes(normalized);
 }
 
-// Looks like file:line, but the name is a number (4.5:1, 10:30), a host, or the start of a timestamp.
-const NOT_A_FILE = /^(?:[\d.]*|localhost|\d{4}-\d{2}-\d{2}T\d{2}|(?:UTC|GMT)[+-]\d+)$/i;
+// Looks like file:line, but the name is a host, or has no letters besides those of a time:
+// 4.5:1, 10:30-11:00, 2026-12-25T10:30:00+03:00, 9:00am-17:00, UTC+05:30.
+const NOT_A_FILE = /^(?:localhost|(?:\P{L}|T|Z|[AP]M|UTC|GMT)*)$/iu;
+
+// The part of a web address that can hold a port. A path after it may still cite file:line.
+const URL_ORIGIN = /[a-z][a-z\d]{0,20}:\/\/[^/?#]*/gi;
 
 function countLineRefs(text) {
-  const words = String(text || "").split(/[\s|"'`<>()[\]{},;]+/).filter((word) => !/https?:\/\//i.test(word));
+  const words = String(text || "").split(/[\s|"'`<>()[\]{},;]+/).map((word) => word.replace(URL_ORIGIN, " "));
   return words.flatMap((word) =>
     [...word.matchAll(/\b[^:]+:\d+(?::\d+)?\b/g)].filter(({ 0: ref, index }) => {
       // \b knows only ASCII letters, so the match for "журнал2:14" starts at the "2".
       if (/\p{L}/u.test(word[index - 1] || "")) return true;
-      return !NOT_A_FILE.test(ref.split(":")[0].split(/[=@]/).pop());
+      return !NOT_A_FILE.test(ref.split(":")[0].split(/[=@/]/).pop());
     })
   ).length;
 }

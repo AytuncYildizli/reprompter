@@ -561,6 +561,46 @@ test("the documented install and the upgrade notice leave exactly one SKILL.md",
   }
 });
 
+test("a leftover grokbot-plugin folder is reported even when the install is not behind", async () => {
+  const bundle = require("../grokbot-plugin/skills/reprompter/scripts/version-check");
+  const installDir = fs.mkdtempSync(path.join(os.tmpdir(), "rpt it's-"));
+  const leftover = path.join(installDir, "grokbot-plugin");
+  try {
+    for (const check of [checkVersion, bundle.checkVersion]) {
+      for (const latest of ["1.0.1", null]) {
+        const run = () => check({ local: "1.0.1", useCache: false, installDir, fetchLatest: async () => latest });
+        assert.equal((await run()).notice, null);
+        fs.mkdirSync(leftover);
+        const { behind, notice } = await run();
+        assert.equal(behind, false);
+        assert.doesNotMatch(notice, /behind|curl/);
+        assert.equal(spawnSync("sh", ["-c", /rm -rf .*/.exec(notice)[0]]).status, 0);
+        assert.equal(fs.existsSync(leftover), false, notice);
+      }
+    }
+  } finally {
+    fs.rmSync(installDir, { recursive: true, force: true });
+  }
+});
+
+test("a git checkout is never told to delete its own grokbot-plugin folder", async () => {
+  const bundle = require("../grokbot-plugin/skills/reprompter/scripts/version-check");
+  const installDir = fs.mkdtempSync(path.join(os.tmpdir(), "rpt-checkout-"));
+  fs.mkdirSync(path.join(installDir, "grokbot-plugin"));
+  fs.writeFileSync(path.join(installDir, ".git"), "gitdir: elsewhere\n"); // a worktree has a .git file, not a folder
+  try {
+    for (const check of [checkVersion, bundle.checkVersion]) {
+      const run = (local) => check({ local, useCache: false, installDir, fetchLatest: async () => "1.0.1" });
+      assert.equal((await run("1.0.1")).notice, null);
+      const { notice } = await run("1.0.0");
+      assert.match(notice, /is behind/);
+      assert.doesNotMatch(notice, /rm -rf/);
+    }
+  } finally {
+    fs.rmSync(installDir, { recursive: true, force: true });
+  }
+});
+
 test("the upgrade notice says to delete a grokbot-plugin folder an older install left behind", () => {
   const bundle = require("../grokbot-plugin/skills/reprompter/scripts/version-check");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rpt it's-"));

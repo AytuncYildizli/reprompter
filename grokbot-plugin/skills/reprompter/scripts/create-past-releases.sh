@@ -12,9 +12,10 @@
 
 set -euo pipefail
 
-case "$*" in
-  "") DRY_RUN=false ;;
-  --dry-run) DRY_RUN=true ;;
+# The count tells "no arguments" from one empty argument, such as an unset "$FLAG".
+case "$#:$*" in
+  0:) DRY_RUN=false ;;
+  1:--dry-run) DRY_RUN=true ;;
   *) echo "Unknown arguments: $* (usage: $0 [--dry-run])" >&2; exit 2 ;;
 esac
 

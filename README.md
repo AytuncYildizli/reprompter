@@ -189,7 +189,7 @@ claude --version
 
 ### Staying current (version self-check)
 
-Copy-based RePrompter installs can tell you when they are behind the latest release. Claude Code plugin installs stay silent here because native plugin update detection owns freshness. On the first invocation in a copy-based session, RePrompter runs a **fail-soft** check (`scripts/version-check.js`) that compares your local `SKILL.md` version against the latest GitHub release and prints a notice **only if you're behind** (silent when up to date). The result is cached ~24h (keyed by repo), so repeat runs add no latency; the first uncached check waits up to ~3s for GitHub, then fails soft and silent if it can't reach it (a failed lookup is cached ~1h so offline sessions don't repeat the timeout). Disable it entirely with `REPROMPTER_VERSION_CHECK=0`.
+Copy-based RePrompter installs can tell you when they are behind the latest release. Claude Code plugin installs stay silent here because native plugin update detection owns freshness. On the first invocation in a copy-based session, RePrompter runs a **fail-soft** check (`scripts/version-check.js`) that compares your local `SKILL.md` version against the latest GitHub release and prints a notice **only if you're behind** or if an older install left a `grokbot-plugin/` folder to delete (silent otherwise). The result is cached ~24h (keyed by repo), so repeat runs add no latency; the first uncached check waits up to ~3s for GitHub, then fails soft and silent if it can't reach it (a failed lookup is cached ~1h so offline sessions don't repeat the timeout). Disable it entirely with `REPROMPTER_VERSION_CHECK=0`.
 
 The notice's upgrade command is **path-aware**: it re-fetches into the exact directory this skill is installed in, so it works the same whether you run Claude Code (`~/.claude/skills/reprompter`), Codex (`~/.codex/skills/reprompter`), OpenClaw, Grok CLI, or a project-local `skills/reprompter/`. (Hermes installs ship no `scripts/`, so the check doesn't run there — use `hermes skills install` to update.)
 
@@ -197,7 +197,7 @@ Run it manually any time:
 
 ```bash
 cd skills/reprompter                   # run from the skill's install dir (where scripts/ lives)
-node scripts/version-check.js          # prints a notice only if behind; silent otherwise
+node scripts/version-check.js          # prints a notice only if behind or if an old grokbot-plugin/ is left; silent otherwise
 node scripts/version-check.js --json   # explicit status: {local, latest, behind, notice}
 ```
 
@@ -376,7 +376,7 @@ The single network call in the entire product is the version self-check (`script
 ## Testing
 
 ```bash
-npm run check    # 165 tests
+npm run check    # 173 tests
 npm run test:goal-command  # individual suite example
 ```
 
@@ -385,13 +385,13 @@ npm run test:goal-command  # individual suite example
 | no-cot-scaffolding | 3 |
 | intent-router | 11 |
 | capability-policy (model catalog) | 1 |
-| route-model | 57 |
-| artifact-evaluator | 6 |
-| goal-command | 25 |
-| version-check | 33 |
+| route-model | 58 |
+| artifact-evaluator | 8 |
+| goal-command | 28 |
+| version-check | 35 |
 | hermes-package | 10 |
 | plugin-package | 19 |
-| **Total** | **165** |
+| **Total** | **173** |
 ---
 
 ## Compatibility

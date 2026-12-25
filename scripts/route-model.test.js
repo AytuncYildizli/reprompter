@@ -448,3 +448,14 @@ test("the CLI honors --option=value", () => {
   const text = JSON.parse(run("--models", "claude-opus-5-6", "rename --dry-run=client in the README").stdout);
   assert.equal(text.pick.taskType, "quick edit", "task text with an equals sign stays task text");
 });
+
+test("the CLI takes everything after -- as task text", () => {
+  const cli = path.join(__dirname, "route-model.js");
+  const args = ["--json", "--models", "claude-opus-5-6,claude-sonnet-5-6", "--"];
+  for (const text of [["rename", "--type", "in", "the", "README"], ["rename", "--host=claude-opus-5-6"], ["--task-file", "rename"]]) {
+    const r = spawnSync(process.execPath, [cli, ...args, ...text], { encoding: "utf8", input: "" });
+    assert.equal(r.status, 0, `${text.join(" ")}: ${r.stderr}`);
+    const { pick } = JSON.parse(r.stdout);
+    assert.deepEqual([pick.taskType, pick.model], ["quick edit", "claude-sonnet-5-6"], text.join(" "));
+  }
+});

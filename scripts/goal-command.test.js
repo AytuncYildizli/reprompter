@@ -286,6 +286,9 @@ test("a surface is gated in its long, inflected and camelCase forms too", () => 
     ["fix the OAuth flow", ["auth"]],
     ["fix the oauth2 flow", ["auth"]],
     ["fix the OAuth2 flow", ["auth"]],
+    ["rewrite oauth2Client", ["auth"]],
+    ["rewrite OAuth2Client", ["auth"]],
+    ["rewrite GoogleOAuth2Client", ["auth"]],
     ["rotate the authToken", ["auth", "token"]],
     ["log the APIToken", ["token"]],
     ["rotate the TOKENs", ["token"]],
@@ -352,6 +355,50 @@ test("CLI honors --option=value", () => {
   assert.equal(JSON.parse(run("--input", "--target=codex is ignored").stdout).source_message, "--target=codex is ignored");
   assert.equal(JSON.parse(run("--input=--help").stdout).source_message, "--help", "an inline value is never a missing one");
   assert.equal(JSON.parse(run("--", "tidy", "the", "readme").stdout).source_message, "tidy the readme");
+});
+
+test("CLI takes everything after -- as task text", () => {
+  const cli = path.join(__dirname, "goal-command.js");
+  const run = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" });
+  for (const [args, message] of [
+    [["--", "document", "--format", "text"], "document --format text"],
+    [["--", "explain", "--help"], "explain --help"],
+    [["--", "add", "a", "--verbose", "flag"], "add a --verbose flag"],
+    [["--input", "tidy", "--", "--target=openclaw"], "tidy --target=openclaw"],
+    [["--", "git", "log", "--", "README.md"], "git log -- README.md"],
+  ]) {
+    const result = run(...args);
+    assert.equal(result.status, 0, `${args.join(" ")}: ${result.stderr}`);
+    const packet = JSON.parse(result.stdout);
+    assert.equal(packet.source_message, message);
+    assert.equal(packet.target, "codex");
+  }
+});
+
+test("a flag that is a list item stays inside the exclusion", () => {
+  for (const input of ["run it without --deploy or --merge", "no --deploy/--merge", "no merge and --deploy", "no --deploy | --merge", "no `--deploy` or `--merge`", "never --deploy nor -merge"]) {
+    assert.deepEqual(buildGoalCommand(input).risk.forbiddenHits, [], input);
+  }
+  for (const [input, hits] of [
+    ["no merge --deploy now", ["deploy"]],
+    ["no merge -- and --deploy now", ["deploy"]],
+    ["no merge && --deploy", ["deploy"]],
+    ["no merge; lint or --deploy", ["deploy"]],
+    ["run lint and --deploy", ["deploy"]],
+  ]) {
+    assert.deepEqual(buildGoalCommand(input).risk.forbiddenHits, hits, input);
+  }
+});
+
+test("control characters in the request never reach the printed command", () => {
+  const cli = path.join(__dirname, "goal-command.js");
+  const input = "tidy \x1b]0;owned\x07 the \x1b[2J\x9b31m readme\x7f de\x1bploy";
+  for (const target of ["codex", "openclaw"]) {
+    const result = spawnSync(process.execPath, [cli, "--input", input, "--target", target, "--format", "text"], { encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    assert.doesNotMatch(result.stdout.trimEnd(), /\p{Cc}/u, target);
+    assert.match(result.stdout, /tidy \]0;owned the \[2J 31m readme de ploy/, "removing the escape must not join a gated word");
+  }
 });
 
 test("the codex gate applies however the target is capitalized", () => {
