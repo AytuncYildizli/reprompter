@@ -618,3 +618,11 @@ test("the upgrade notice says to delete a grokbot-plugin folder an older install
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("formatNotice refuses to emit cleanup commands for paths with terminal control chars", () => {
+  const { formatNotice } = require("./version-check");
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "rpt-ctrl-"));
+  const dirty = path.join(base, "dir\x1b[31m");
+  fs.mkdirSync(path.join(dirty, "grokbot-plugin"), { recursive: true });
+  assert.equal(formatNotice("1.0.0", "2.0.0", dirty).includes("rm -rf"), false);
+});

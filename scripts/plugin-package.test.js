@@ -255,7 +255,7 @@ function runReleaseScript({ changelog, tags = [], branches = [], args = [], ghBo
   const bin = path.join(repo, "bin");
   const log = path.join(repo, "gh.log");
   fs.mkdirSync(bin);
-  fs.writeFileSync(path.join(bin, "gh"), `#!/bin/sh\necho "$1 $2 $3" >> '${log}'\n${ghBody}\n`, { mode: 0o755 });
+  fs.writeFileSync(path.join(bin, "gh"), `#!/bin/sh\necho "$1 $2 $3" >> "$GH_STUB_LOG"\n${ghBody}\n`, { mode: 0o755 });
   fs.writeFileSync(path.join(repo, "CHANGELOG.md"), changelog);
   git(repo, "init", "-q");
   git(repo, "add", "CHANGELOG.md");
@@ -266,7 +266,7 @@ function runReleaseScript({ changelog, tags = [], branches = [], args = [], ghBo
   const run = spawnSync("bash", [path.join(__dirname, "create-past-releases.sh"), ...args], {
     cwd: repo,
     encoding: "utf8",
-    env: { ...gitFreeEnv, PATH: `${bin}${path.delimiter}${process.env.PATH}` },
+    env: { ...gitFreeEnv, GH_STUB_LOG: log, PATH: `${bin}${path.delimiter}${process.env.PATH}` },
   });
   return { ...run, gh: fs.existsSync(log) ? fs.readFileSync(log, "utf8").trim().split("\n") : [] };
 }

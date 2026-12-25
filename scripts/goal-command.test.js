@@ -7,7 +7,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { once } = require("node:events");
 const { spawn, spawnSync } = require("node:child_process");
-const { buildGoalCommand } = require("./goal-command");
+const { buildGoalCommand, hasBoundaryMarkerNear } = require("./goal-command");
 
 test("buildGoalCommand emits exact Codex /goal command and card", () => {
   const packet = buildGoalCommand("Helva'yı Whip resident modele bağla, duplicate runtime olmasın", {
@@ -438,4 +438,9 @@ test("CLI rejects an unknown option or format instead of ignoring it", () => {
     assert.match(result.stderr, message);
     assert.equal(result.stdout, "");
   }
+});
+
+test("hasBoundaryMarkerNear ignores Object.prototype keys like constructor", () => {
+  assert.equal(hasBoundaryMarkerNear("no constructor changes", "constructor"), true);
+  assert.equal(hasBoundaryMarkerNear("update constructor", "constructor"), false);
 });
