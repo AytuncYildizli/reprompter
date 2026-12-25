@@ -121,7 +121,7 @@ const BOUNDARY_MARKERS = new Set([
 const BOUNDARY_CONNECTORS = new Set(["or", "and", "nor"]);
 
 function isForbiddenSurfaceToken(token) {
-  return FORBIDDEN_PATTERNS.some((p) => token.includes(p));
+  return FORBIDDEN_PATTERNS.some((p) => token.includes(p) || namesSurface(token, p));
 }
 
 // A boundary marker only CLEARS a forbidden surface when it GOVERNS that surface
