@@ -21,22 +21,32 @@ const FORBIDDEN_PATTERNS = [
   "password",
 ];
 
+const VALUE_OPTIONS = ["--input", "--message", "--input-file", "--target", "--format", "--out-dir", "--repo"];
+
 function parseArgs(argv) {
   const args = { input: "", target: "codex", format: "json", outDir: null, repo: null };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
+    let value;
+    if (VALUE_OPTIONS.includes(arg)) {
+      value = argv[++i];
+      // Only a known option counts as a missing value: task text may itself start with "--".
+      if (value === undefined || ["--help", "-h", ...VALUE_OPTIONS].includes(value)) {
+        throw new Error(`${arg} needs a value`);
+      }
+    }
     if (arg === "--input" || arg === "--message") {
-      args.input = argv[++i] || "";
+      args.input = value;
     } else if (arg === "--input-file") {
-      args.input = fs.readFileSync(argv[++i], "utf8");
+      args.input = fs.readFileSync(value, "utf8");
     } else if (arg === "--target") {
-      args.target = argv[++i] || "codex";
+      args.target = value || "codex";
     } else if (arg === "--format") {
-      args.format = argv[++i] || "json";
+      args.format = value || "json";
     } else if (arg === "--out-dir") {
-      args.outDir = argv[++i] || null;
+      args.outDir = value || null;
     } else if (arg === "--repo") {
-      args.repo = argv[++i] || null;
+      args.repo = value || null;
     } else if (arg === "--help" || arg === "-h") {
       args.help = true;
     } else if (!arg.startsWith("--")) {
@@ -62,7 +72,8 @@ function compact(text, max = 720) {
     .replace(/[`"']/g, "")
     .trim();
   if (cleaned.length <= max) return cleaned;
-  return `${cleaned.slice(0, max - 1).trim()}.`;
+  // The cut can land inside a surrogate pair; drop the half that is left.
+  return `${cleaned.slice(0, max - 1).replace(/[\uD800-\uDBFF]$/, "").trim()}.`;
 }
 
 const BOUNDARY_MARKERS = new Set([
@@ -158,13 +169,15 @@ function inferRisk(input) {
 
 function inferTaskLabel(input, route) {
   const low = String(input || "").toLowerCase();
-  if (low.includes("dashboard") || low.includes("ui")) return "dashboard/product-surface delivery";
+  // "ui" must start or end a word ("UIKit", "SwiftUI", "GUIs"); as a substring it also matched "build".
+  const mentionsUi = /(?<!\p{Script=Latin})ui|(ui|(g|t|web)uis)(?!\p{Script=Latin})/u.test(low);
+  if (low.includes("dashboard") || mentionsUi) return "dashboard/product-surface delivery";
   if (low.includes("memory") || low.includes("mahmory")) return "runtime-memory reliability";
   if (low.includes("helva") || low.includes("local model")) return "local-model lane integration";
   if (low.includes("fixxy")) return "Fixxy integration trial";
   if (low.includes("opty")) return "external repo dogfood";
   if (route.profile && route.profile !== "single") return route.profile.replace(/-/g, " ");
-  return "bounded product/engineering mission";
+  return "product/engineering mission";
 }
 
 function buildSuccessCriteria(taskLabel, target) {

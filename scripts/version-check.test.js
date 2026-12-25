@@ -11,7 +11,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { spawnSync } = require("node:child_process");
+const { once } = require("node:events");
+const { spawn, spawnSync } = require("node:child_process");
 const {
   parseVersion,
   compareVersions,
@@ -447,4 +448,78 @@ test("bundle notice fetches the upstream grokbot-plugin dir even when the instal
   const bundle = require("../grokbot-plugin/skills/reprompter/scripts/version-check");
   const n = bundle.formatNotice("12.5.1", "12.6.0", undefined, "/home/u/.grok/plugins/reprompter");
   assert.ok(n.includes("-C '/home/u/.grok/plugins/reprompter' 'reprompter-main/grokbot-plugin'"));
+});
+
+// The grokbot bundle carries its own edited copy of version-check.js.
+const SCRIPT_COPIES = ["version-check.js", "../grokbot-plugin/skills/reprompter/scripts/version-check.js"].map((file) =>
+  path.join(__dirname, file)
+);
+
+test("REPROMPTER_VERSION_LATEST wins over a cached release and is never cached itself", () => {
+  for (const script of SCRIPT_COPIES) {
+    const cacheHome = fs.mkdtempSync(path.join(os.tmpdir(), "rpt-vc-xdg-"));
+    const cacheFile = path.join(cacheHome, "reprompter", "version-check.json");
+    const env = { ...process.env, REPROMPTER_VERSION_CHECK: "1", REPROMPTER_VERSION_LATEST: "99.0.0", XDG_CACHE_HOME: cacheHome };
+    const run = () => JSON.parse(spawnSync(process.execPath, [script, "--json"], { encoding: "utf8", env }).stdout);
+
+    assert.equal(run().latest, "99.0.0");
+    assert.equal(fs.existsSync(cacheFile), false, "the next run without the override would report 99.0.0 as released");
+
+    const cached = JSON.stringify({ checkedAt: Date.now(), latest: "12.5.0", repo: "AytuncYildizli/reprompter" });
+    fs.mkdirSync(path.dirname(cacheFile));
+    fs.writeFileSync(cacheFile, cached);
+    assert.equal(run().latest, "99.0.0");
+    assert.equal(fs.readFileSync(cacheFile, "utf8"), cached);
+  }
+});
+
+test("CLI exits 0 when the reader closes stdout early", async () => {
+  for (const script of SCRIPT_COPIES) {
+    const child = spawn(process.execPath, [script, "--json", "--no-cache"], {
+      stdio: ["ignore", "pipe", "pipe"],
+      env: { ...process.env, REPROMPTER_VERSION_CHECK: "1", REPROMPTER_VERSION_LATEST: "99.0.0" },
+    });
+    child.stdout.destroy();
+    let stderr = "";
+    child.stderr.on("data", (chunk) => {
+      stderr += chunk;
+    });
+    const [status] = await once(child, "close");
+    assert.equal(status, 0, stderr);
+    assert.equal(stderr, "");
+  }
+});
+
+test("CLI does not wait for the deadline when the connection drops mid-body", () => {
+  // The deadline is stretched far past the spawn timeout, so only noticing the drop ends the run.
+  const stub = tmpFile(
+    "drops-mid-body.js",
+    [
+      'const http = require("node:http");',
+      'const https = require("node:https");',
+      "const realSetTimeout = setTimeout;",
+      "global.setTimeout = (fn, ms, ...args) => realSetTimeout(fn, ms * 100, ...args);",
+      "const server = http.createServer((req, res) => {",
+      '  res.writeHead(200, { "content-length": "1000" });',
+      "  res.write('{\"tag_name\":', () => res.socket.destroy());",
+      "});",
+      'server.on("connection", (socket) => socket.unref());',
+      "server.listen(0);",
+      "server.unref();",
+      "https.request = (options, onResponse) =>",
+      '  http.request({ ...options, hostname: "127.0.0.1", port: server.address().port }, onResponse);',
+      "",
+    ].join("\n")
+  );
+  const env = { ...process.env, REPROMPTER_VERSION_CHECK: "1" };
+  delete env.REPROMPTER_VERSION_LATEST;
+  for (const script of SCRIPT_COPIES) {
+    const res = spawnSync(process.execPath, ["--require", stub, script, "--json", "--no-cache"], {
+      encoding: "utf8",
+      env,
+      timeout: 15000,
+    });
+    assert.equal(res.status, 0, `${script} kept waiting after the drop: ${res.stderr}`);
+    assert.equal(JSON.parse(res.stdout).latest, null);
+  }
 });

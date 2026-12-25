@@ -86,6 +86,27 @@ test("package-skill.sh packs tracked files only", { skip: missingZipTool && `${m
   assert.deepEqual(listing.stdout.trim().split("\n"), ["SKILL.md"]);
 });
 
+test("package-skill.sh leaves out the packages generated for other runtimes", { skip: missingZipTool && `${missingZipTool} is not on PATH` }, () => {
+  const { repo, script } = makeSkillRepo();
+  const tracked = [
+    ".claude-plugin/marketplace.json",
+    "grokbot-plugin/skills/reprompter-goal/SKILL.md",
+    "plugin/skills/reprompter/SKILL.md",
+    "references/skills/notes.md",
+    "skills/reprompter/SKILL.md",
+  ];
+  for (const file of tracked) {
+    fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true });
+    fs.writeFileSync(path.join(repo, file), "");
+  }
+  git(repo, "add", ...tracked);
+
+  const run = spawnSync("bash", [script], { encoding: "utf8", env: gitFreeEnv });
+  assert.equal(run.status, 0, run.stderr);
+  const listing = spawnSync("unzip", ["-Z1", path.join(repo, "reprompter-skill.zip")], { encoding: "utf8" });
+  assert.deepEqual(listing.stdout.trim().split("\n").sort(), ["SKILL.md", "references/skills/notes.md"]);
+});
+
 test("package-skill.sh refuses to pack through a symlink", () => {
   const outside = fs.mkdtempSync(path.join(os.tmpdir(), "rpt-pkg-outside-"));
   fs.writeFileSync(path.join(outside, "notes.md"), "private\n");

@@ -425,3 +425,15 @@ test("local models with the same name in different namespaces are different mode
   assert.equal(route("", models, "local/team-b/qwen4:latest", { type: "general" }).model, "local/team-b/qwen4:latest");
   assert.notEqual(route("", models.slice(0, 1).concat("openai/gpt-6.3-astra"), "local/team-b/qwen4:latest", { type: "general" }).model, "local/team-a/qwen4:latest");
 });
+
+test("--host rejects a missing or flag-looking value instead of recommending the flag", () => {
+  const cli = path.join(__dirname, "route-model.js");
+  for (const args of [["--host"], ["--host", "--json"], ["--host", "-h"], ["--host", "--difficulty", "hard"]]) {
+    const r = spawnSync(process.execPath, [cli, "--type", "general", "--models", "claude-opus-5-6", ...args], { encoding: "utf8" });
+    assert.equal(r.status, 2, args.join(" "));
+    assert.match(r.stderr, /--host needs a model id/);
+    assert.equal(r.stdout, "");
+  }
+  const empty = spawnSync(process.execPath, [cli, "--type", "general", "--models", "claude-opus-5-6", "--host", ""], { encoding: "utf8" });
+  assert.equal(empty.status, 0, "an empty value still means no host");
+});

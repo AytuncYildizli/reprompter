@@ -374,22 +374,22 @@ The single network call in the entire product is the version self-check (`script
 ## Testing
 
 ```bash
-npm run check    # 137 tests
+npm run check    # 147 tests
 npm run test:goal-command  # individual suite example
 ```
 
 | Suite | Tests |
 |-------|------:|
 | no-cot-scaffolding | 3 |
-| intent-router | 8 |
+| intent-router | 10 |
 | capability-policy (model catalog) | 1 |
-| route-model | 55 |
+| route-model | 56 |
 | artifact-evaluator | 5 |
-| goal-command | 15 |
-| version-check | 28 |
+| goal-command | 18 |
+| version-check | 31 |
 | hermes-package | 9 |
-| plugin-package | 13 |
-| **Total** | **137** |
+| plugin-package | 14 |
+| **Total** | **147** |
 ---
 
 ## Compatibility

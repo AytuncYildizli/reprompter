@@ -36,6 +36,10 @@ done < <(git -C "$REPO_DIR" ls-files -z)
 # Tracked files only: `zip -r .` also packed ignored local files (.env, node_modules/, .cache/).
 git -C "$REPO_DIR" -c core.quotePath=false ls-files | zip "$OUT" -@ \
   -x ".github/*" \
+  -x ".claude-plugin/*" \
+  -x "plugin/*" \
+  -x "skills/*" \
+  -x "grokbot-plugin/*" \
   -x "README.md" \
   -x "CONTRIBUTING.md" \
   -x "CHANGELOG.md" \
