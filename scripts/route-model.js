@@ -317,11 +317,12 @@ function parseArgs(argv) {
     }
     else if (argv[i] === "--host") {
       const value = argv[++i];
-      if (value === undefined || value.startsWith("-")) {
+      const trimmed = value === undefined ? "" : value.trim();
+      if (!trimmed || trimmed.startsWith("-")) {
         console.error("--host needs a model id");
         process.exit(2);
       }
-      opts.host = value;
+      opts.host = trimmed;
     }
     else if (argv[i] === "--json") opts.json = true;
     else if (argv[i] === "--type" || argv[i] === "--difficulty") {
