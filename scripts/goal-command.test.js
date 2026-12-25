@@ -129,18 +129,23 @@ test("an underscore-joined forbidden surface is still gated", () => {
 
 test("CLI reports an unreadable input or output path as a usage error, not as a blocked goal", () => {
   const cli = path.join(__dirname, "goal-command.js");
-  const missing = path.join(os.tmpdir(), "reprompter-goal-missing", "task.txt");
-  const blockedByFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "reprompter-goal-")), "not-a-dir");
-  fs.writeFileSync(blockedByFile, "");
-  for (const args of [
-    ["--input-file", missing],
-    ["--input-file"],
-    ["--input", "tidy the readme", "--out-dir", path.join(blockedByFile, "out")],
-  ]) {
-    const result = spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" });
-    assert.equal(result.status, 2, `${args.join(" ")}: exit 1 is reserved for a blocked goal`);
-    assert.match(result.stderr, /^goal-command: /);
-    assert.doesNotMatch(result.stderr, /\n\s+at /, "no stack trace");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "reprompter-goal-"));
+  try {
+    const missing = path.join(dir, "task.txt");
+    const blockedByFile = path.join(dir, "not-a-dir");
+    fs.writeFileSync(blockedByFile, "");
+    for (const args of [
+      ["--input-file", missing],
+      ["--input-file"],
+      ["--input", "tidy the readme", "--out-dir", path.join(blockedByFile, "out")],
+    ]) {
+      const result = spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" });
+      assert.equal(result.status, 2, `${args.join(" ")}: exit 1 is reserved for a blocked goal`);
+      assert.match(result.stderr, /^goal-command: /);
+      assert.doesNotMatch(result.stderr, /\n\s+at /, "no stack trace");
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });
 

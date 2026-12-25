@@ -52,8 +52,11 @@ test("every adapter manifest and SKILL.md carries the package.json version", () 
   }
 });
 
+// Inherited GIT_* variables (set inside a git hook, for example) would point these commands at the caller's repo.
+const gitFreeEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/.test(key)));
+
 function git(repo, ...args) {
-  const result = spawnSync("git", args, { cwd: repo, encoding: "utf8" });
+  const result = spawnSync("git", args, { cwd: repo, encoding: "utf8", env: gitFreeEnv });
   assert.equal(result.status, 0, result.stderr);
 }
 
@@ -76,7 +79,7 @@ test("package-skill.sh packs tracked files only", { skip: missingZipTool && `${m
   fs.writeFileSync(path.join(repo, ".env"), "TOKEN=placeholder\n");
   fs.writeFileSync(path.join(repo, "node_modules", "dep.js"), "");
 
-  const run = spawnSync("bash", [script], { encoding: "utf8" });
+  const run = spawnSync("bash", [script], { encoding: "utf8", env: gitFreeEnv });
   assert.equal(run.status, 0, run.stderr);
   const listing = spawnSync("unzip", ["-Z1", path.join(repo, "reprompter-skill.zip")], { encoding: "utf8" });
   assert.equal(listing.status, 0, listing.stderr);
@@ -100,7 +103,7 @@ test("package-skill.sh refuses to pack through a symlink", () => {
   fs.symlinkSync(outside, references);
 
   for (const [{ repo, script }, link] of [[linkedFile, "notes.md"], [linkedDir, "references"]]) {
-    const run = spawnSync("bash", [script], { encoding: "utf8" });
+    const run = spawnSync("bash", [script], { encoding: "utf8", env: gitFreeEnv });
     assert.equal(run.status, 1, run.stderr);
     assert.equal(run.stderr, `ERROR: refusing to package symlink: ${link}\n`);
     assert.equal(fs.existsSync(path.join(repo, "reprompter-skill.zip")), false);
@@ -110,6 +113,7 @@ test("package-skill.sh refuses to pack through a symlink", () => {
 test("the zip test is skipped, not failed, when zip is not installed", () => {
   const env = { ...process.env, PATH: fs.mkdtempSync(path.join(os.tmpdir(), "rpt-empty-path-")) };
   delete env.NODE_TEST_CONTEXT;
+  delete env.NODE_OPTIONS;
   const run = spawnSync(
     process.execPath,
     ["--test-reporter=tap", "--test-name-pattern=packs tracked files only", __filename],
