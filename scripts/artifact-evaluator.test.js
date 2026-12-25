@@ -72,3 +72,16 @@ test("flags forbidden pattern boundary violations", () => {
   assert.equal(result.pass, false);
   assert.ok(result.stats.forbiddenHits.length > 0);
 });
+
+test("times, ratios and web addresses are not file:line references", () => {
+  const refs = (text) => evaluateArtifact(text).stats.lineRefCount;
+  for (const text of ["Deployed at 10:30", "contrast is 4.5:1", "a 16:9 image", "open http://localhost:3000", "listens on localhost:3000", "https://example.com:8443/a", "ping 127.0.0.1:8080",
+    "2026-12-25T10:30:00Z", "at UTC+05:30", "contrast=4.5:1", "HOST=localhost:3000", "postgres://u:p@localhost:5432/db"]) {
+    assert.equal(refs(text), 0, text);
+  }
+  for (const text of ["src/auth.ts:42", "`src/auth.ts:42:7`", "Makefile:3", "(lib/2024/a.py:9)", "see C/x.c:1, then stop",
+    "|https://x.dev/pr/1|src/a.ts:42|", '{"url":"https://x.dev","ref":"src/a.ts:42"}', "[PR](https://x.dev/1),src/a.ts:42",
+    "app/[id]/page.tsx:42", "журнал2:14"]) {
+    assert.equal(refs(text), 1, text);
+  }
+});

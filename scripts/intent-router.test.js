@@ -101,3 +101,12 @@ test("a trigger typed with a Turkish capital İ still routes to oneshot", () => 
     assert.equal(routeIntent(phrase).mode, "oneshot", phrase);
   }
 });
+
+test("a one-shot trigger accepts the article 'an'", () => {
+  for (const phrase of ["one-shot an app for invoicing", "one shot an RPG", "vibe code an arcade game"]) {
+    assert.equal(routeIntent(phrase).mode, "oneshot", phrase);
+  }
+  for (const phrase of ["one-shot analysis of the logs", "vibe code anything"]) {
+    assert.equal(routeIntent(phrase).mode, "single", phrase);
+  }
+});

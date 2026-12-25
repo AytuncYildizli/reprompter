@@ -437,3 +437,14 @@ test("--host rejects a missing or flag-looking value instead of recommending the
   const empty = spawnSync(process.execPath, [cli, "--type", "general", "--models", "claude-opus-5-6", "--host", ""], { encoding: "utf8" });
   assert.equal(empty.status, 0, "an empty value still means no host");
 });
+
+test("the CLI honors --option=value", () => {
+  const cli = path.join(__dirname, "route-model.js");
+  const run = (...args) => spawnSync(process.execPath, [cli, "--json", ...args], { encoding: "utf8", input: "" });
+  const q = JSON.parse(run("--type=quick edit", "--difficulty=hard", "--models=claude-opus-5-6,claude-sonnet-5-6", "--host=claude-opus-5-6").stdout);
+  assert.equal(q.pick.taskType, "quick edit");
+  assert.deepEqual(q.options.map((o) => o.id), ["claude-sonnet-5-6", "claude-opus-5-6"]);
+  assert.equal(run("--type=coding").status, 2);
+  const text = JSON.parse(run("--models", "claude-opus-5-6", "rename --dry-run=client in the README").stdout);
+  assert.equal(text.pick.taskType, "quick edit", "task text with an equals sign stays task text");
+});

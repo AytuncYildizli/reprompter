@@ -302,10 +302,15 @@ function route(text, models, host, given) {
 
 module.exports = { route, classifyTask, detectModels, interviewOptions, normalizeModel, effortFor };
 
-function parseArgs(argv) {
+const VALUE_OPTIONS = ["--models", "--host", "--type", "--difficulty", "--task-file"];
+
+function parseArgs(rawArgv) {
+  const argv = [...rawArgv];
   const opts = { text: [] };
   // --task-file <path>: read the task from a file instead of argv or stdin.
   for (let i = 0; i < argv.length; i++) {
+    const inline = /^(--[a-z-]+)=([\s\S]*)$/.exec(argv[i]);
+    if (inline && VALUE_OPTIONS.includes(inline[1])) argv.splice(i, 1, inline[1], inline[2]);
     if (argv[i] === "--models") {
       const entries = (argv[i + 1] || "").split(",").map((s) => s.trim());
       if (!entries.some(Boolean) || entries.some((s) => s.startsWith("--"))) {
@@ -317,11 +322,12 @@ function parseArgs(argv) {
     }
     else if (argv[i] === "--host") {
       const value = argv[++i];
-      if (value === undefined || value.startsWith("-")) {
+      const trimmed = value === undefined ? "" : value.trim();
+      if (value === undefined || trimmed.startsWith("-")) {
         console.error("--host needs a model id");
         process.exit(2);
       }
-      opts.host = value;
+      opts.host = trimmed;
     }
     else if (argv[i] === "--json") opts.json = true;
     else if (argv[i] === "--type" || argv[i] === "--difficulty") {
