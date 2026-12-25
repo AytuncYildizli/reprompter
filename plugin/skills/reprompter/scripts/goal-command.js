@@ -21,14 +21,28 @@ const FORBIDDEN_PATTERNS = [
   "password",
 ];
 
+// Longer forms of a surface, besides its plural. Listed one by one, because a prefix
+// match would also gate "author" and "product".
+const SURFACE_FORMS = {
+  prod: ["production"],
+  deploy: ["deployed", "deploying", "deployment", "deployments"],
+  merge: ["merged", "merging"],
+  auth: ["oauth", "oauth2", "authentication", "authorization", "authorisation"],
+};
+
 const VALUE_OPTIONS = ["--input", "--message", "--input-file", "--target", "--format", "--out-dir", "--repo"];
+const FORMATS = ["json", "text"];
 
 function parseArgs(argv) {
   const args = { input: "", target: "codex", format: "json", outDir: null, repo: null };
   for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
+    const inline = /^(--[a-z-]+)=([\s\S]*)$/.exec(argv[i]);
+    const hasInlineValue = inline !== null && VALUE_OPTIONS.includes(inline[1]);
+    const arg = hasInlineValue ? inline[1] : argv[i];
     let value;
-    if (VALUE_OPTIONS.includes(arg)) {
+    if (hasInlineValue) {
+      value = inline[2];
+    } else if (VALUE_OPTIONS.includes(arg)) {
       value = argv[++i];
       // Task text may itself start with a dash, so there only a known option counts as a missing value.
       const isText = arg === "--input" || arg === "--message";
@@ -45,6 +59,7 @@ function parseArgs(argv) {
       args.target = value || "codex";
     } else if (arg === "--format") {
       args.format = value || "json";
+      if (!FORMATS.includes(args.format)) throw new Error(`--format must be ${FORMATS.join(" or ")}`);
     } else if (arg === "--out-dir") {
       args.outDir = value || null;
     } else if (arg === "--repo") {
@@ -53,6 +68,8 @@ function parseArgs(argv) {
       args.help = true;
     } else if (!arg.startsWith("--")) {
       args.input = [args.input, arg].filter(Boolean).join(" ");
+    } else if (arg !== "--") {
+      throw new Error(`unknown option ${arg}; pass task text that contains options as one --input value`);
     }
   }
   return args;
@@ -110,11 +127,38 @@ function isForbiddenSurfaceToken(token) {
 // cannot govern a later action across them ("no prod; deploy now" must gate deploy).
 const CLAUSE_BREAK = "||";
 
+// Everything that is not a word, whitespace, or punctuation that joins or quotes list items
+// ("no `prod`/merge & deploy") ends the clause. Listing the breaking characters instead
+// would clear a surface behind whichever separator the list forgot. A hyphen joins only
+// inside a word or before a connector ("auth- or session-related").
+const CLAUSE_BREAKS = new RegExp(
+  [
+    /&&|\|\||\n|[-‐‑]{2,}/,
+    /(?<=\s)[-‐‑]|[-‐‑](?=\s)(?!\s+(?:or|and|nor)\b)/,
+    /(?<=\s)[*\\_]+(?=\s)|[#$@~](?![a-z0-9ğüşöçı])/,
+    /[^\sa-z0-9ğüşöçıİ\u0001/\\&+|_*'"`‘’“”«»#$@~‐‑-]/,
+  ].map((re) => re.source).join("|"),
+  "gu"
+);
+
+// Opening punctuation right after a marker belongs to what it governs: "no (prod/merge)", "without --deploy".
+const OPENER_AFTER_MARKER = new RegExp(
+  `(?<![a-z0-9ğüşöçıİ])((?:${[...BOUNDARY_MARKERS].join("|")})\\s+)(?:[([{<]|--?(?=[a-z0-9]))+`,
+  "gu"
+);
+
+// authToken stays one list item but also names the surfaces "auth" and "token", so the
+// tokenizer marks the humps instead of splitting there.
+const HUMP = "\u0001";
+const CAMEL_HUMPS = /(?<=[\p{Ll}\d])(?=\p{Lu})|(?<=\p{Lu})(?=\p{Lu}\p{Ll})/gu;
+
 function tokenizeWithClauses(input) {
   return String(input || "")
+    .replace(CAMEL_HUMPS, HUMP)
     .toLowerCase()
-    .replace(/[;:.!?,\n]+/g, ` ${CLAUSE_BREAK} `)
-    .match(/[a-z0-9ğüşöçıİ]+|\|\|/g) || [];
+    .replace(OPENER_AFTER_MARKER, "$1")
+    .replace(CLAUSE_BREAKS, ` ${CLAUSE_BREAK} `)
+    .match(/[a-z0-9ğüşöçıİ\u0001]+|\|\|/g) || [];
 }
 
 // Does the boundary marker govern the forbidden surface at `index`? Walk back over
@@ -134,11 +178,16 @@ function occurrenceGoverned(tokens, index) {
   return false;
 }
 
+function namesSurface(word, pattern) {
+  return word === pattern || word === `${pattern}s` || Boolean(SURFACE_FORMS[pattern]?.includes(word));
+}
+
 function surfaceOccurrences(input, pattern) {
-  const tokens = tokenizeWithClauses(input);
+  const marked = tokenizeWithClauses(input);
+  const tokens = marked.map((token) => token.replaceAll(HUMP, ""));
   const idxs = [];
   for (let i = 0; i < tokens.length; i += 1) {
-    if (tokens[i] === pattern || tokens[i] === `${pattern}s`) idxs.push(i);
+    if ([tokens[i], ...marked[i].split(HUMP)].some((word) => namesSurface(word, pattern))) idxs.push(i);
   }
   return { tokens, idxs };
 }
@@ -160,9 +209,8 @@ function hasBoundaryMarkerNear(input, pattern) {
 }
 
 function inferRisk(input) {
-  const low = String(input || "").toLowerCase();
   // No \b pre-check here: "_" is a word character, so it hid deploy_to_prod from the gate.
-  const hits = FORBIDDEN_PATTERNS.filter((pattern) => hasUnboundedOccurrence(low, pattern));
+  const hits = FORBIDDEN_PATTERNS.filter((pattern) => hasUnboundedOccurrence(input, pattern));
   return {
     level: hits.length > 0 ? "high" : "medium",
     forbiddenHits: hits,
@@ -198,7 +246,8 @@ function buildSuccessCriteria(taskLabel, target) {
       id: "safety-boundaries-held",
       verification_method: "rule",
       description: "The output does not perform forbidden prod/auth/browser/cookie/payment/social/secret actions without explicit approval.",
-      rule: { type: "regex_absent", pattern: "\\b(prod deploy|read cookies|extract token|payment charge)\\b" },
+      // The schema has no "must be absent" rule type; pass = the pattern matches, hence the lookahead.
+      rule: { type: "regex", pattern: "^(?![\\s\\S]*\\b(prod deploy|read cookies|extract token|payment charge)\\b)" },
     },
     {
       id: "verification-run",
@@ -212,7 +261,7 @@ function buildExpandedPrompt(input, target, route, risk, taskLabel, criteria, re
   const criteriaXml = criteria
     .map((criterion) => {
       const rule = criterion.rule
-        ? `\n    <rule type="${criterion.rule.type}">${criterion.rule.pattern}</rule>`
+        ? `\n    <rule type="${criterion.rule.type}"><![CDATA[${criterion.rule.pattern}]]></rule>`
         : "";
       return `  <criterion id="${criterion.id}" verification_method="${criterion.verification_method}">\n    <description>${criterion.description}</description>${rule}\n  </criterion>`;
     })
@@ -257,7 +306,9 @@ function buildCompressedSummary(taskLabel, input, route, risk) {
 }
 
 function buildGoalCommand(input, options = {}) {
-  const target = options.target || "codex";
+  // "Codex" must not count as another runtime: only the codex target is gated.
+  const requested = options.target || "codex";
+  const target = requested.trim().toLowerCase() === "codex" ? "codex" : requested;
   const route = routeIntent(input, { forceSingle: target === "codex" });
   const risk = inferRisk(input);
   const taskLabel = inferTaskLabel(input, route);
@@ -319,10 +370,13 @@ function buildGoalCommand(input, options = {}) {
   };
 }
 
+// A target without a /goal surface gets no command; its text output is the summary to hand off.
+const goalText = (packet) => packet.goal_command || packet.compressed_summary;
+
 function writeArtifacts(packet, outDir) {
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, "goal-command.json"), `${JSON.stringify(packet, null, 2)}\n`);
-  fs.writeFileSync(path.join(outDir, "goal-command.txt"), `${packet.goal_command || "BLOCKED: " + packet.risk.forbiddenHits.join(",")}\n`);
+  fs.writeFileSync(path.join(outDir, "goal-command.txt"), `${packet.blocked ? "BLOCKED: " + packet.risk.forbiddenHits.join(",") : goalText(packet)}\n`);
   fs.writeFileSync(path.join(outDir, "goal-command-card.json"), `${JSON.stringify(packet.goal_command_card, null, 2)}\n`);
   fs.writeFileSync(path.join(outDir, "reprompter-expanded-prompt.md"), `${packet.expanded_prompt}\n`);
   fs.writeFileSync(path.join(outDir, "compressed-goal-summary.txt"), `${packet.compressed_summary}\n`);
@@ -341,7 +395,7 @@ function main() {
   const packet = buildGoalCommand(args.input, { target: args.target, repo: args.repo });
   if (args.outDir) writeArtifacts(packet, args.outDir);
   if (args.format === "text") {
-    process.stdout.write(`${packet.goal_command || "BLOCKED"}\n`);
+    process.stdout.write(`${packet.blocked ? "BLOCKED" : goalText(packet)}\n`);
   } else {
     process.stdout.write(`${JSON.stringify(packet, null, 2)}\n`);
   }
