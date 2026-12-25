@@ -318,7 +318,7 @@ function parseArgs(argv) {
     else if (argv[i] === "--host") {
       const value = argv[++i];
       const trimmed = value === undefined ? "" : value.trim();
-      if (!trimmed || trimmed.startsWith("-")) {
+      if (value === undefined || trimmed.startsWith("-")) {
         console.error("--host needs a model id");
         process.exit(2);
       }

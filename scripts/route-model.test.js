@@ -428,7 +428,7 @@ test("local models with the same name in different namespaces are different mode
 
 test("--host rejects a missing or flag-looking value instead of recommending the flag", () => {
   const cli = path.join(__dirname, "route-model.js");
-  for (const args of [["--host"], ["--host", "--json"], ["--host", "-h"], ["--host", "--difficulty", "hard"]]) {
+  for (const args of [["--host"], ["--host", "--json"], ["--host", "-h"], ["--host", "--difficulty", "hard"], ["--host", " --difficulty"]]) {
     const r = spawnSync(process.execPath, [cli, "--type", "general", "--models", "claude-opus-5-6", ...args], { encoding: "utf8" });
     assert.equal(r.status, 2, args.join(" "));
     assert.match(r.stderr, /--host needs a model id/);
