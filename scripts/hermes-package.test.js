@@ -8,6 +8,8 @@ const test = require("node:test");
 const packager = require("./package-hermes-skill.js");
 
 const repoRoot = path.resolve(__dirname, "..");
+// Inherited GIT_* variables (set inside a git hook, for example) would point git at the caller's repo.
+const gitFreeEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/.test(key)));
 const sanitizerPath = "scripts/hermes-sanitizer.json";
 
 function readJson(relativePath) {
@@ -160,15 +162,15 @@ test("Hermes Guard check rejects unpinned custom HERMES_AGENT_DIR", () => {
     fs.mkdirSync(path.join(hermesDir, "tools"), { recursive: true });
     fs.writeFileSync(path.join(hermesDir, "tools/skills_guard.py"), "# fake guard\n");
 
-    execFileSync("git", ["init"], { cwd: hermesDir, stdio: "ignore" });
-    execFileSync("git", ["config", "user.email", "test@example.com"], { cwd: hermesDir, stdio: "ignore" });
-    execFileSync("git", ["config", "user.name", "Test User"], { cwd: hermesDir, stdio: "ignore" });
-    execFileSync("git", ["add", "tools/skills_guard.py"], { cwd: hermesDir, stdio: "ignore" });
-    execFileSync("git", ["commit", "--no-gpg-sign", "-m", "fake guard"], { cwd: hermesDir, stdio: "ignore" });
+    execFileSync("git", ["init"], { cwd: hermesDir, stdio: "ignore", env: gitFreeEnv });
+    execFileSync("git", ["config", "user.email", "test@example.com"], { cwd: hermesDir, stdio: "ignore", env: gitFreeEnv });
+    execFileSync("git", ["config", "user.name", "Test User"], { cwd: hermesDir, stdio: "ignore", env: gitFreeEnv });
+    execFileSync("git", ["add", "tools/skills_guard.py"], { cwd: hermesDir, stdio: "ignore", env: gitFreeEnv });
+    execFileSync("git", ["commit", "--no-gpg-sign", "-m", "fake guard"], { cwd: hermesDir, stdio: "ignore", env: gitFreeEnv });
 
     const result = spawnSync("bash", [path.join(repoRoot, "scripts/check-hermes-guard.sh")], {
       cwd: repoRoot,
-      env: { ...process.env, HERMES_AGENT_DIR: hermesDir },
+      env: { ...gitFreeEnv, HERMES_AGENT_DIR: hermesDir },
       encoding: "utf8",
     });
 
@@ -177,5 +179,22 @@ test("Hermes Guard check rejects unpinned custom HERMES_AGENT_DIR", () => {
     assert.ok(fs.existsSync(path.join(hermesDir, "tools/skills_guard.py")));
   } finally {
     fs.rmSync(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test("the Guard test leaves the caller's repo alone when it runs inside a git hook", () => {
+  const caller = fs.mkdtempSync(path.join(os.tmpdir(), "reprompter-hook-"));
+  try {
+    execFileSync("git", ["init", "-q"], { cwd: caller, env: gitFreeEnv });
+    const config = path.join(caller, ".git", "config");
+    const before = fs.readFileSync(config, "utf8");
+    const env = { ...gitFreeEnv, GIT_DIR: path.join(caller, ".git"), GIT_INDEX_FILE: path.join(caller, ".git", "index") };
+    delete env.NODE_TEST_CONTEXT;
+    const run = spawnSync(process.execPath, ["--test-name-pattern=rejects unpinned custom", __filename], { encoding: "utf8", env });
+    assert.equal(fs.readFileSync(config, "utf8"), before);
+    assert.equal(spawnSync("git", ["rev-parse", "--verify", "HEAD"], { cwd: caller, env: gitFreeEnv }).status, 128, "no commit was added");
+    assert.equal(run.status, 0, run.stdout + run.stderr);
+  } finally {
+    fs.rmSync(caller, { recursive: true, force: true });
   }
 });

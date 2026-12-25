@@ -22,7 +22,7 @@
     "check": "npm run validate:templates && npm run validate:emitted-bodies && npm run test:no-cot-scaffolding && npm run validate:tool-refs && npm run test:intent-router && npm run test:capability-policy && npm run test:route-model && npm run test:artifact-evaluator && npm run test:goal-command && npm run test:version-check && npm run test:hermes-package && npm run test:plugin-package && npm run check:hermes-package && npm run check:plugin-package && npm run check:grokbot-split",
     "validate:emitted-bodies": "node scripts/validate-emitted-bodies.js",
     "test:no-cot-scaffolding": "node --test scripts/no-cot-scaffolding.test.js",
-    "check:grokbot-split": "bash grokbot-plugin/verify-split.sh"
+    "check:grokbot-split": "bash grokbot-plugin/verify-split.sh && bash grokbot-plugin/sync-copies.sh"
   },
   "repository": {
     "type": "git",

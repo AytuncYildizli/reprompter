@@ -3,6 +3,7 @@
 # file, except the intentional edits listed in grokbot-plugin/DIVERGED-COPIES.
 # Copies with no root counterpart are split-only files and are left alone.
 # usage: bash grokbot-plugin/sync-copies.sh [--apply]
+# Without --apply it only reports, and exits 1 when a copy is stale.
 set -euo pipefail
 apply="${1:-}"
 cd "$(git rev-parse --show-toplevel)"
@@ -19,3 +20,7 @@ while IFS= read -r copy; do
   if [ "$apply" = "--apply" ]; then cp "$rel" "$copy"; fi
 done < <(git ls-files 'grokbot-plugin/skills/*/references/*' 'grokbot-plugin/skills/*/scripts/*')
 echo "SUMMARY stale=$stale current=$current diverged=$diverged split_only=$split_only"
+if [ "$stale" -gt 0 ] && [ "$apply" != "--apply" ]; then
+  echo "ERROR: stale copies; run: bash grokbot-plugin/sync-copies.sh --apply" >&2
+  exit 1
+fi
