@@ -206,6 +206,13 @@ function fetchLatestFromGitHub() {
   });
 }
 
+// Installs made before the --exclude below still hold the bundle, which no upgrade refreshes.
+function leftoverBundleLines(installDir) {
+  const leftover = path.join(installDir, "grokbot-plugin");
+  if (!fs.existsSync(leftover)) return [];
+  return [`  Also delete the old bundle copy, which Codex lists as extra skills: rm -rf ${shSingleQuote(leftover)}`];
+}
+
 // Build the upgrade notice. `installDir` is where this skill copy actually
 // lives (derived from __dirname), so the re-fetch command targets the right
 // folder regardless of runtime — Claude Code, Codex, OpenClaw, Grok CLI, or a
@@ -217,7 +224,9 @@ function formatNotice(local, latest, installDir = SKILL_ROOT) {
     `⚠ reprompter ${local} is behind the latest release ${latest}.`,
     `  Upgrade in place (re-fetch into this install):`,
     `    curl -sL https://github.com/${REPO}/archive/main.tar.gz \\`,
-    `      | tar xz --strip-components=1 -C ${shSingleQuote(installDir)}`,
+    // Codex loads every SKILL.md below its skills folder, so the split bundle must stay out.
+    `      | tar xz --strip-components=1 --exclude='*/grokbot-plugin' -C ${shSingleQuote(installDir)}`,
+    ...leftoverBundleLines(installDir),
     `  (Hermes installs: hermes skills install ${REPO}/skills/reprompter)`,
     `  Then start a NEW session — the skill is cached per session, so an in-place update won't apply until you do.`,
     `  Release notes: https://github.com/${REPO}/releases/latest`,
