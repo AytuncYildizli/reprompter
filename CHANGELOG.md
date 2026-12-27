@@ -7,6 +7,10 @@
 
 ### Fixed
 
+- **The `/goal` risk gate could be cleared by a nearby non-surface word.** Walk-back treated any token containing `prod`, `auth`, `session` and the other surfaces as a list item, so "no product deploy now" and "no author deploy now" emitted a `/goal` command. Walk-back now continues only through a real surface, its plural, a listed alias, or a camelCase identifier. "no product page" still passes; "no sessionStorage or cookies" still clears.
+- **U+0001 and other control characters could hide a forbidden surface or fabricate `no`.** The tokenizer uses U+0001 as an internal camel-hump marker, so `n\u0001o prod deploy` became a bounded exclusion. A control character inside `deploy` also split the word so the gate never saw it. The gate now strips the marker and reads the request both with controls as breaks and with intra-word controls removed.
+- `artifact-evaluator.js` counted scheme-relative addresses such as `//example.org:8443/status` as file:line references, and dropped a citation whose file name starts with a non-BMP letter, such as `𠮷2:14`.
+- `version-check.js` printed `rm -rf` for a leftover `grokbot-plugin` path even when that path was a regular file, not the old bundle directory.
 - **A boundary marker reached past a clause break.** In "no merge - deploy now", "no" also cleared "deploy", and the same happened with a dash, a parenthesis, an ellipsis or `&&`. Now only list punctuation (`/`, `&`, `+`, `|`, quotes) carries it to the next surface. `--target Codex` is gated like `--target codex`.
 - **Tarball installs listed RePrompter five times in Codex.** The archive carries `grokbot-plugin/`, and Codex loads every `SKILL.md` below its skills folder. The README install command and the upgrade notice now leave it out. When an older install still has that folder, the notice also prints the command to delete it.
 - `goal-command.js` printed `BLOCKED` with exit 0 for a target without `/goal`, such as `openclaw`. It now prints the summary to hand off.
