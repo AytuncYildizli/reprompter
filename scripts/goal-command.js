@@ -120,8 +120,25 @@ const BOUNDARY_MARKERS = new Set([
 
 const BOUNDARY_CONNECTORS = new Set(["or", "and", "nor"]);
 
-function isForbiddenSurfaceToken(token) {
-  return FORBIDDEN_PATTERNS.some((p) => token.includes(p) || namesSurface(token, p));
+// Walk-back may only continue through a real surface, its plural, a listed alias,
+// or a camelCase identifier whose parts name a surface. A substring check would
+// treat "product" as "prod" and "author" as "auth", so "no product deploy" would
+// clear the later unbounded deploy.
+function tokenNamesAnySurface(markedToken) {
+  if (markedToken === CLAUSE_BREAK) return false;
+  const words = [markedToken.replaceAll(HUMP, ""), ...markedToken.split(HUMP)];
+  return words.some((word) => FORBIDDEN_PATTERNS.some((pattern) => namesSurface(word, pattern)));
+}
+
+// U+0001 is the in-band camel-hump marker, so user text must not keep it: "n\u0001o"
+// would otherwise become the boundary marker "no". Other non-whitespace controls
+// can split a surface ("de\x1bploy") so the gate never sees it.
+function prepareRiskInput(input, rejoinControls) {
+  let text = String(input || "").replace(/\u0001/g, " ");
+  if (rejoinControls) {
+    text = text.replace(/\p{Cc}/gu, (ch) => ("\t\n\r\f\v".includes(ch) ? ch : ""));
+  }
+  return text;
 }
 
 // A boundary marker only CLEARS a forbidden surface when it GOVERNS that surface
@@ -170,6 +187,7 @@ function tokenizeWithClauses(input) {
   return String(input || "")
     .replace(CAMEL_HUMPS, HUMP)
     .toLowerCase()
+    .replace(/i\u0307/g, "i")
     .replace(OPENER_AFTER_MARKER, "$1")
     .replace(FLAG_ITEM, "$1")
     .replace(CLAUSE_BREAKS, ` ${CLAUSE_BREAK} `)
@@ -179,15 +197,16 @@ function tokenizeWithClauses(input) {
 // Does the boundary marker govern the forbidden surface at `index`? Walk back over
 // other forbidden surfaces + list connectors; a marker immediately governing the
 // run clears it. A filler/verb OR a clause break in between means the hit stands.
-function occurrenceGoverned(tokens, index) {
+function occurrenceGoverned(marked, index) {
   // No fixed hop cap: the walk terminates naturally at a clause break, a governing
   // marker, a non-list filler token, or the start — so even long same-clause
   // exclusion lists ("no a/b/c/.../password") resolve to their governing marker.
   for (let back = index - 1; back >= 0; back -= 1) {
-    const tok = tokens[back];
-    if (tok === CLAUSE_BREAK) break;
+    const markedTok = marked[back];
+    if (markedTok === CLAUSE_BREAK) break;
+    const tok = markedTok.replaceAll(HUMP, "");
     if (BOUNDARY_MARKERS.has(tok)) return true;
-    if (isForbiddenSurfaceToken(tok) || BOUNDARY_CONNECTORS.has(tok)) continue;
+    if (tokenNamesAnySurface(markedTok) || BOUNDARY_CONNECTORS.has(tok)) continue;
     break;
   }
   return false;
@@ -205,28 +224,34 @@ function surfaceOccurrences(input, pattern) {
   for (let i = 0; i < tokens.length; i += 1) {
     if ([tokens[i], ...marked[i].split(HUMP)].some((word) => namesSurface(word, pattern))) idxs.push(i);
   }
-  return { tokens, idxs };
+  return { marked, tokens, idxs };
 }
 
 // Occurrence-aware: the pattern stays high-risk if ANY single occurrence is
 // unbounded, even when another occurrence sits inside a boundary clause
 // (e.g. "deploy now; no deploy after midnight" must still gate).
 function hasUnboundedOccurrence(input, pattern) {
-  const { tokens, idxs } = surfaceOccurrences(input, pattern);
+  const { marked, idxs } = surfaceOccurrences(input, pattern);
   if (idxs.length === 0) return false;
-  return idxs.some((i) => !occurrenceGoverned(tokens, i));
+  return idxs.some((i) => !occurrenceGoverned(marked, i));
+}
+
+function hasUnboundedOccurrenceInRiskText(input, pattern) {
+  // Two readings: controls as clause breaks, and controls removed so a split
+  // surface rejoins. Either unbounded reading keeps the gate closed.
+  return [false, true].some((rejoin) => hasUnboundedOccurrence(prepareRiskInput(input, rejoin), pattern));
 }
 
 // Cosmetic boundary note (exported / used by the workflow lane): the surface
 // appears and at least one occurrence is governed by a boundary marker.
 function hasBoundaryMarkerNear(input, pattern) {
-  const { tokens, idxs } = surfaceOccurrences(input, pattern);
-  return idxs.some((i) => occurrenceGoverned(tokens, i));
+  const { marked, idxs } = surfaceOccurrences(prepareRiskInput(input, true), pattern);
+  return idxs.some((i) => occurrenceGoverned(marked, i));
 }
 
 function inferRisk(input) {
   // No \b pre-check here: "_" is a word character, so it hid deploy_to_prod from the gate.
-  const hits = FORBIDDEN_PATTERNS.filter((pattern) => hasUnboundedOccurrence(input, pattern));
+  const hits = FORBIDDEN_PATTERNS.filter((pattern) => hasUnboundedOccurrenceInRiskText(input, pattern));
   return {
     level: hits.length > 0 ? "high" : "medium",
     forbiddenHits: hits,

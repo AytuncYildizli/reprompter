@@ -626,3 +626,17 @@ test("formatNotice refuses to emit cleanup commands for paths with terminal cont
   fs.mkdirSync(path.join(dirty, "grokbot-plugin"), { recursive: true });
   assert.equal(formatNotice("1.0.0", "2.0.0", dirty).includes("rm -rf"), false);
 });
+
+test("a leftover grokbot-plugin file is not treated as the old bundle directory", async () => {
+  const bundle = require("../grokbot-plugin/skills/reprompter/scripts/version-check");
+  const installDir = fs.mkdtempSync(path.join(os.tmpdir(), "rpt-left-file-"));
+  fs.writeFileSync(path.join(installDir, "grokbot-plugin"), "not a directory\n");
+  try {
+    for (const check of [checkVersion, bundle.checkVersion]) {
+      const { notice } = await check({ local: "14.1.0", useCache: false, installDir, fetchLatest: async () => "14.1.0" });
+      assert.equal(notice, null);
+    }
+  } finally {
+    fs.rmSync(installDir, { recursive: true, force: true });
+  }
+});

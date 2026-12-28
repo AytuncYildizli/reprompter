@@ -392,13 +392,17 @@ test("a flag that is a list item stays inside the exclusion", () => {
 
 test("control characters in the request never reach the printed command", () => {
   const cli = path.join(__dirname, "goal-command.js");
-  const input = "tidy \x1b]0;owned\x07 the \x1b[2J\x9b31m readme\x7f de\x1bploy";
+  const input = "tidy \x1b]0;owned\x07 the \x1b[2J\x9b31m readme\x7f carefully";
   for (const target of ["codex", "openclaw"]) {
     const result = spawnSync(process.execPath, [cli, "--input", input, "--target", target, "--format", "text"], { encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
     assert.doesNotMatch(result.stdout.trimEnd(), /\p{Cc}/u, target);
-    assert.match(result.stdout, /tidy \]0;owned the \[2J 31m readme de ploy/, "removing the escape must not join a gated word");
+    assert.match(result.stdout, /tidy \]0;owned the \[2J 31m readme carefully/);
   }
+  const hidden = spawnSync(process.execPath, [cli, "--input", "tidy the readme de\x1bploy", "--format", "text"], { encoding: "utf8" });
+  assert.equal(hidden.status, 1, hidden.stderr);
+  assert.equal(hidden.stdout, "BLOCKED\n");
+  assert.doesNotMatch(hidden.stdout.trimEnd(), /\p{Cc}/u);
 });
 
 test("control characters in an argument or a path never reach the printed error", () => {
@@ -443,4 +447,60 @@ test("CLI rejects an unknown option or format instead of ignoring it", () => {
 test("hasBoundaryMarkerNear ignores Object.prototype keys like constructor", () => {
   assert.equal(hasBoundaryMarkerNear("no constructor changes", "constructor"), true);
   assert.equal(hasBoundaryMarkerNear("update constructor", "constructor"), false);
+});
+
+test("a boundary marker does not walk through a word that merely contains a surface substring", () => {
+  // "product" is not "prod", and "author" is not "auth". Walking through them
+  // would let "no" clear a later unbounded deploy/merge.
+  for (const [input, hits] of [
+    ["no product deploy now", ["deploy"]],
+    ["no author deploy now", ["deploy"]],
+    ["without product merge", ["merge"]],
+    ["never products deploy", ["deploy"]],
+    ["no productivity deploy", ["deploy"]],
+    ["no authorize merge", ["merge"]],
+    ["no tokenized deploy", ["deploy"]],
+    ["no browserify deploy", ["deploy"]],
+    ["no cookiecutter deploy", ["deploy"]],
+    ["no passwordless login deploy", ["deploy"]],
+    ["no secretsauce deploy", ["deploy"]],
+    ["no product and deploy", ["deploy"]],
+    ["no product or deploy", ["deploy"]],
+    ["no product/deploy", ["deploy"]],
+  ]) {
+    const packet = buildGoalCommand(input, { target: "codex" });
+    assert.deepEqual(packet.risk.forbiddenHits, hits, input);
+    assert.equal(packet.blocked, true, input);
+    assert.equal(packet.goal_command, null, input);
+  }
+  // Real surface lists, including camelCase identifiers, still clear.
+  for (const input of ["no prod deploy", "no production deploy", "no sessionStorage or cookies", "no authToken", "no OAuth/APIToken", "no authProvider/session changes"]) {
+    assert.deepEqual(buildGoalCommand(input).risk.forbiddenHits, [], input);
+  }
+});
+
+test("U+0001 cannot fabricate a boundary marker or hide a forbidden surface", () => {
+  for (const input of ["n\u0001o prod deploy", "n\u0001o deploy now"]) {
+    const packet = buildGoalCommand(input, { target: "codex" });
+    assert.equal(packet.blocked, true, JSON.stringify(input));
+    assert.ok(packet.risk.forbiddenHits.includes("deploy") || packet.risk.forbiddenHits.includes("prod"), JSON.stringify(input));
+    assert.equal(packet.goal_command, null, JSON.stringify(input));
+  }
+});
+
+test("a control character inside a forbidden surface still trips the risk gate", () => {
+  for (const input of ["de\x1bploy now", "de\x7fploy now", "deploy to pr\x1bod", "mer\x00ge to prod"]) {
+    const packet = buildGoalCommand(input, { target: "codex" });
+    assert.equal(packet.blocked, true, JSON.stringify(input));
+    assert.equal(packet.goal_command, null, JSON.stringify(input));
+  }
+});
+
+test("a Turkish capital İ does not hide a boundary marker or a forbidden surface", () => {
+  assert.equal(buildGoalCommand("DEPLOY TO PROD").blocked, true);
+  assert.equal(buildGoalCommand("no PROD deploy").blocked, false);
+  assert.equal(buildGoalCommand("İstanbul deploy now").blocked, true);
+  // "ile" is a filler word, so "no" cannot govern the later deploy.
+  assert.deepEqual(buildGoalCommand("no prod İLE deploy").risk.forbiddenHits, ["deploy"]);
+  assert.deepEqual(buildGoalCommand("no prod ile deploy").risk.forbiddenHits, ["deploy"]);
 });

@@ -124,3 +124,18 @@ test("time ranges and timezone offsets are not file:line references", () => {
   }
   assert.equal(refs("src/2026-12-25-report.md:7 at 10:30-11:00"), 1);
 });
+
+test("scheme-relative web addresses are not file:line references", () => {
+  const refs = (text) => evaluateArtifact(text).stats.lineRefCount;
+  for (const text of ["//example.org:8443/status", "see //cdn.example.org:443/a", "//[fd00:1234::1]:8443/status"]) {
+    assert.equal(refs(text), 0, text);
+  }
+  assert.equal(refs("//cdn.example.org:443/src/a.ts:42"), 1);
+  assert.equal(refs("src/a.ts:42 and //cdn.example.org:443/a"), 1);
+});
+
+test("a non-BMP letter before a numeric suffix still counts as a file:line reference", () => {
+  const refs = (text) => evaluateArtifact(text).stats.lineRefCount;
+  assert.equal(refs("𠮷2:14"), 1);
+  assert.equal(refs("журнал2:14"), 1);
+});

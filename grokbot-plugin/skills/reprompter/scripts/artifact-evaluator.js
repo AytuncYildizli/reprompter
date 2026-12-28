@@ -46,7 +46,7 @@ const WORD_BREAK = "\\s|\"'`<>()[\\]{},;";
 // bracketed IPv6 host belongs to it. A path after it may still cite file:line.
 const ORIGIN_CHARS = `[^/?#${WORD_BREAK}]*`;
 const URL_ORIGIN = new RegExp(
-  `[a-z][a-z\\d]{0,20}://(?:${ORIGIN_CHARS}@)?(?:\\[[\\da-f:.]+(?:%[\\w.~-]+)?\\])?${ORIGIN_CHARS}`,
+  `(?:[a-z][a-z\\d]{0,20}:)?//(?:${ORIGIN_CHARS}@)?(?:\\[[\\da-f:.]+(?:%[\\w.~-]+)?\\])?${ORIGIN_CHARS}`,
   "gi"
 );
 
@@ -67,7 +67,8 @@ function countLineRefs(text) {
   return words.flatMap((word) =>
     [...word.matchAll(/\b[^:]+:\d+(?::\d+)?\b/g)].filter(({ 0: ref, index }) => {
       // \b knows only ASCII letters, so the match for "журнал2:14" starts at the "2".
-      if (/\p{L}/u.test(word[index - 1] || "")) return true;
+      // A non-BMP letter is two UTF-16 units, so look at the whole prefix.
+      if (/\p{L}$/u.test(word.slice(0, index))) return true;
       return namesFile(ref.split(":")[0]);
     })
   ).length;
